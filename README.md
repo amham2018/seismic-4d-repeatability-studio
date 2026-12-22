@@ -34,3 +34,13 @@ Pick a bin or section and choose Inspect line. Switch inline/crossline in Sectio
 Spectra uses the selected gated trace. Values are demeaned, Hann weighted and zero-padded to the next power of two. Export contains one-sided linear amplitudes corrected for coherent gain. Relative dB uses a shared maximum and an −80 dB display floor. Zero padding does not increase physical resolution.
 
 Projects stores survey arrays, notes, gate, shift, threshold and navigation locally in IndexedDB. Only save data suitable for this browser profile and origin. Other pages on the same origin may access it. Clearing browser data can remove projects. Keep original survey files separately.
+
+## Window maps and matching (3.1)
+
+Open **Window maps** and set up to eight independent W1–W8 intervals. Absolute limits are survey times in ms. Seabed limits are signed offsets in ms added to a common time or each trace's baseline seabed pick. For example, 20 to 120 with a pick at 1320 covers 1340–1440 ms. Import picks as CSV with optional header `trace,time_ms` (1-based acquisition order) or `inline,crossline,time_ms` (unique header pairs). No interpolation or automatic seabed detection is performed.
+
+Choose Off to map without matching, one window to train a shared operator, or Each to fit separate operators. Click Calculate maps, then select the display window and attribute. Each map pair shares a color scale. The Survey map shift carries over, but its time gate is independent. Endpoints are inclusive, rounded inward. Missing picks and incomplete windows are excluded from both sides. For a filter with 2r+1 taps, the shifted monitor must also have r available samples on either side. Filtering can use context just outside the window. Leave a gap between training and validation to avoid shared context.
+
+The 1D operator minimizes squared amplitude error across the selected training traces with a diagonal load equal to the damping percentage of the mean normal-matrix diagonal. The application is y[j] = sum over lag p of h[p] times Monitor[j − shift − p], with shift and lag expressed in samples. Coefficients are exported in increasing lag order with times in ms. A one-tap operator fits a gain. Do not assume reduced training NRMS indicates improved repeatability elsewhere. Train outside the production interval to reduce the risk of removing genuine time-lapse changes.
+
+The filter applies only to Window maps. Other views and reports retain the unfiltered surveys. Export all window results as CSV and download each operator from its display window. Projects store definitions and picks. Recalculate after reopening. Run `node windowing.test.js` for the synthetic recovery test.

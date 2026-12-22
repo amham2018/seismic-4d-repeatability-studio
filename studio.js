@@ -57,6 +57,7 @@ function loadPair(a, b, d, t, name, demo = false) {
   $("shift").value = 0;
   $("gain").value = 1;
   geometry();
+  resetWindows();
   projectName = name;
   if (grid.volume)
     $("trace").value =
@@ -92,6 +93,7 @@ function update() {
   l = Math.max(l, s);
   h = Math.min(h, m - 1 + s);
   $("shift").value = s;
+  if (winResult && winResult.shift !== s) invalidate();
   $("start").value = time(l);
   $("end").value = time(h);
   $("offset").textContent = (s > 0 ? "+" : "") + fmt(s * dt) + " ms shift";
@@ -179,6 +181,7 @@ function line(c, points, color, width = 1) {
 }
 function draw() {
   const [r, col] = current();
+  if (view === "windows") drawWindows(r, col);
   if (view === "volume") maps(r, col);
   if (view === "frequency") frequency();
   refresh();
@@ -583,7 +586,7 @@ function readPair() {
   $("analyze").disabled = true;
   $("analyze").textContent = "Reading…";
   try {
-    worker = new Worker("reader.js?v=3.0.0");
+    worker = new Worker("reader.js?v=3.1.0");
     worker.onerror = () =>
       fail(
         "Reader unavailable. Open the hosted studio or run a local HTTP server.",

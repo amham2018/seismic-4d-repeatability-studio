@@ -212,7 +212,8 @@ function raster(canvas, rows, cols, pixel, x, y, xnames, ynames) {
   canvas.onclick = (e) => {
     const a = clamp(Math.floor(((e.offsetX - 55) * cols) / W), 0, cols - 1),
       b = clamp(Math.floor(((e.offsetY - 12) * rows) / hgt), 0, rows - 1);
-    if (canvas.id === "map") selectTrace(grid.lines[b][a]);
+    if (["map", "preMap", "postMap"].includes(canvas.id))
+      selectTrace(grid.lines[b][a]);
     else {
       $("slice").value = b;
       selectTrace(
@@ -534,6 +535,7 @@ async function listLocal() {
         axis = $("direction").selectedIndex;
         $("printed").textContent = $("notes").value;
         zoomed = p.zoomed;
+        if (p.windows) restoreWindows(p.windows);
         update();
         show(p.view);
         $("library").close();
@@ -574,6 +576,7 @@ async function saveLocal() {
       name: projectName,
       source: $("source").textContent,
       view,
+      windows: windowSettings(),
       zoomed,
       created: Date.now(),
       values: Object.fromEntries(fields.map((id) => [id, $(id).value])),

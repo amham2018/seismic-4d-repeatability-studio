@@ -576,3 +576,65 @@ header {
   min-height: 62px;
   padding-block: 10px;
 }
+.windowGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 20px;
+  padding: 18px;
+}
+.windowGrid > div {
+  min-width: 0;
+}
+#pairMaps {
+  grid-template-columns: 1fr 1fr;
+  background: #0b1522;
+}
+#pairMaps.single {
+  grid-template-columns: 1fr;
+}
+#pairMaps canvas {
+  height: 335px;
+  cursor: crosshair;
+}
+#winScale {
+  flex: 1;
+  height: 10px;
+  border-radius: 4px;
+}
+#impulse {
+  height: 190px;
+}
+#windows .row {
+  flex-wrap: wrap;
+}
+#winList .row {
+  margin-bottom: 10px;
+  gap: 7px;
+}
+#winList input {
+  width: 95px;
+}
+#winMessage {
+  color: #ffd29c;
+}
+#pickFile {
+  display: none;
+}
+body:has(#windows:not([hidden]))
+  :is(#processing, .grid, #summary, header .primary, footer) {
+  display: none;
+}
+nav {
+  flex-wrap: wrap;
+}
+@media (max-width: 990px) {
+  .windowGrid,
+  #pairMaps {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  #windows {
+    display: none !important;
+  }
+}
