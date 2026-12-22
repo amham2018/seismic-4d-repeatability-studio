@@ -13,10 +13,11 @@ with sync_playwright() as p:
  t=b.new_page(viewport={'width':1440,'height':960});t.set_default_timeout(5000)
  errors=[];t.on('pageerror',lambda e:errors.append(str(e)))
  t.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8091/')
+ t.click(".release");t.click("text=Explore trace QC");assert t.is_visible("#quality");t.click("nav [data-view=sections]")
  print(errors,t.locator('#summary').inner_text())
  t.screenshot(path='/tmp/check.png')
  t.click('text=Auto-align');assert t.evaluate('s===-1 && total[0]<before[0]')
- t.click('#zoom');t.click('text=Trace QC');t.click('#only');t.click('text=Report')
+ t.click('#zoom');t.click('nav [data-view=quality]');t.click('#only');t.click('nav [data-view=report]')
  with t.expect_download() as d:t.click('text=Download JSON')
  assert json.load(open(d.value.path()))['shiftSamples']==-1
  for ext,buf in [('csv',b'1,2\n3,4\n5,6'),('sgy',seg())]:

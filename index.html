@@ -4,8 +4,8 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio</title>
-  <link rel="stylesheet" href="studio.css?v=2" />
+  <title>Strata · 4D Repeatability Studio v2.0.1</title>
+  <link rel="stylesheet" href="studio.css?v=2.0.1" />
   <header>
     <svg
       width="35"
@@ -16,12 +16,22 @@
       stroke-linecap="round"
     >
       <path d="M3 16v5m6-12v18m6-24v30m6-21v12m6-16v20m6-13v6" /></svg
-    ><strong>Strata</strong
+    ><strong>Strata</strong><button class="release" onclick="document.getElementById('updates').showModal()">v2.0.1 · What’s new</button
     ><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span
     ><button class="push" onclick="$('guide').showModal()">Guide</button
-    ><button onclick="$('modal').showModal()">↑ &nbsp; Import surveys</button
+    ><button onclick="$('modal').showModal()">↑ &nbsp; Import surveys · SEG-Y / CSV</button
     ><button class="primary" onclick="save()">↓ &nbsp; Export CSV</button>
   </header>
+  <dialog id="updates">
+    <h2>What’s new in Strata 2</h2>
+    <p>Import paired SEG-Y or CSV sections. Sampling and trace headers are checked locally.</p>
+    <button onclick="this.closest('dialog').close();document.getElementById('modal').showModal()">Import surveys</button>
+    <p>Filter flagged traces by NRMS, polarity and missing energy.</p>
+    <button onclick="this.closest('dialog').close();show('quality')">Explore trace QC</button>
+    <p>Compare raw and aligned results, add notes and export a report.</p>
+    <button onclick="this.closest('dialog').close();show('report')">View report</button>
+    <button onclick="this.closest('dialog').close()">Close</button>
+  </dialog>
   <main>
     <section>
       <div>
@@ -223,5 +233,5 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="studio.js?v=2"></script>
+  <script src="studio.js?v=2.0.1"></script>
 </html>

@@ -478,3 +478,16 @@ dialog {
     color: black;
   }
 }
+.release {
+  background: #103837;
+  color: var(--mint);
+  border-color: #236458;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  header { height: auto; flex-wrap: wrap; padding-block: 10px; }
+  header .wide { display: none; }
+}
