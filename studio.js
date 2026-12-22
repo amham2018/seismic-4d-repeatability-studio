@@ -66,7 +66,7 @@ function loadPair(a, b, d, t, name, demo = false) {
         Math.floor(grid.xl.length / 2)
       ];
   full();
-  show(grid.volume ? "volume" : "sections");
+  show("windows");
 }
 function full() {
   $("start").value = t0;
@@ -182,7 +182,7 @@ function line(c, points, color, width = 1) {
 function draw() {
   const [r, col] = current();
   if (view === "windows") drawWindows(r, col);
-  if (view === "volume") maps(r, col);
+
   if (view === "frequency") frequency();
   refresh();
   $("zoom").textContent = zoomed ? "Show full section" : "Zoom to gate";
@@ -350,7 +350,10 @@ function show(id) {
     b.setAttribute("aria-pressed", active);
     $(b.dataset.view).hidden = !active;
   }
-  if (A) draw();
+  if (A) {
+    if (id === "windows" && !winResult) calculate();
+    draw();
+  }
 }
 document
   .querySelectorAll("nav button")
@@ -586,7 +589,7 @@ function readPair() {
   $("analyze").disabled = true;
   $("analyze").textContent = "Reading…";
   try {
-    worker = new Worker("reader.js?v=3.1.0");
+    worker = new Worker("reader.js?v=3.2.0");
     worker.onerror = () =>
       fail(
         "Reader unavailable. Open the hosted studio or run a local HTTP server.",

@@ -58,3 +58,24 @@ const result = evaluateWindow(
 assert.equal(result.rows[1], null);
 assert.ok(result.pooled[0] > 0.1 && result.pooled[1] < 0.00002);
 console.log("Window tests passed", fit);
+const { operatorSpectrum } = require("./windowing");
+const delay = operatorSpectrum([0, 0, 1], 2);
+assert.deepEqual(delay[256], [125, 1, -90]);
+const difference = operatorSpectrum([0, 1, -1], 2);
+assert.equal(difference[0][2], null);
+assert.equal(difference.at(-1)[1], 2);
+const symmetric = estimate(
+  A,
+  B,
+  [
+    [2, 49],
+    [2, 49],
+  ],
+  0,
+  1,
+  1,
+  true,
+);
+assert.ok(
+  Math.abs(symmetric.coefficients[0] - symmetric.coefficients[2]) < 1e-10,
+);

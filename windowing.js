@@ -45,7 +45,7 @@ function horizon(text, n, keys) {
   return picks;
 }
 // Regularized normal equations, solved by Cholesky. Positive lag delays monitor.
-function estimate(a, b, ranges, shift, radius, percent) {
+function estimate(a, b, ranges, shift, radius, percent, symmetric = false) {
   const size = radius * 2 + 1,
     G = Array.from({ length: size }, () => new Float64Array(size)),
     rhs = new Float64Array(size),
@@ -64,6 +64,16 @@ function estimate(a, b, ranges, shift, radius, percent) {
       }
     }
   });
+  // Averaging the objective with its lag reversal constrains the solution to even symmetry.
+  if (symmetric) {
+    const copy = G.map((row) => row.slice()),
+      original = rhs.slice();
+    for (let i = 0; i < size; i++) {
+      rhs[i] = (original[i] + original[size - 1 - i]) / 2;
+      for (let j = 0; j <= i; j++)
+        G[i][j] = (copy[i][j] + copy[size - 1 - j][size - 1 - i]) / 2;
+    }
+  }
   const ridge =
     ((percent / 100) * G.reduce((sum, row, p) => sum + row[p], 0)) / size;
   if (count < size || !energy || !(ridge > 0))
@@ -131,3 +141,27 @@ function evaluateWindow(a, b, ranges, shift, coefficients, metric) {
 }
 if (typeof module !== "undefined")
   module.exports = { bounds, horizon, estimate, evaluateWindow };
+
+// DTFT of the centered FIR, evaluated in physical Hz, excluding bulk shift.
+function operatorSpectrum(taps, interval, steps = 512) {
+  const values = Array.from({ length: steps + 1 }, (_, j) => {
+    let re = 0,
+      im = 0;
+    taps.forEach((a, p) => {
+      const angle = ((Math.PI * j) / steps) * (p - (taps.length - 1) / 2);
+      re += a * Math.cos(angle);
+      im -= a * Math.sin(angle);
+    });
+    return [
+      (j * 500) / (interval * steps),
+      Math.hypot(re, im),
+      (Math.atan2(Math.abs(im) < Math.abs(re) * 1e-12 ? 0 : im, re) * 180) /
+        Math.PI,
+    ];
+  });
+  const floor = Math.max(...values.map((v) => v[1])) * 1e-10;
+  for (const v of values) if (v[1] <= floor) v[2] = null;
+  return values;
+}
+if (typeof module !== "undefined")
+  module.exports.operatorSpectrum = operatorSpectrum;

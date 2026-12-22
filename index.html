@@ -4,8 +4,8 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v3.1.0</title>
-  <link rel="stylesheet" href="studio.css?v=3.1.0" />
+  <title>Strata · 4D Repeatability Studio v3.2.0</title>
+  <link rel="stylesheet" href="studio.css?v=3.2.0" />
   <header>
     <svg
       width="35"
@@ -21,7 +21,7 @@
       class="release"
       onclick="document.getElementById('updates').showModal()"
     >
-      v3.1.0 · What’s new</button
+      v3.2.0 · What’s new</button
     ><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span
     ><button class="push" onclick="projects()">Projects</button
     ><button onclick="$('guide').showModal()">Guide</button
@@ -30,12 +30,11 @@
     ><button class="primary" onclick="save()">↓ &nbsp; Export CSV</button>
   </header>
   <dialog id="updates">
-    <h2>What’s new in Strata 3.1</h2>
+    <h2>What’s new in Strata 3.2</h2>
     <p>
-      Open Window maps to define absolute or seabed-relative intervals and
-      estimate a matching filter. Explore a linked survey grid, inspect time
-      slices and compare trace spectra. Map values use the full time gate unless
-      a time slice is selected.
+      Use Set windows to define your intervals. Open 1D matching operator to
+      preview and apply frequency-dependent amplitude and phase corrections.
+      Pick a map bin and choose Inspect section to review the original surveys.
     </p>
     <p>
       Import paired SEG-Y or CSV sections. Sampling and trace headers are
@@ -82,83 +81,131 @@
     </section>
     <div class="grid" id="cards"></div>
     <nav class="row">
-      <button data-view="volume">Survey map</button
-      ><button data-view="windows">Window maps</button
+      <button data-view="windows">Window maps</button
       ><button data-view="sections">Sections</button
-      ><button data-view="frequency">Spectra</button
+      ><button data-view="frequency">Trace spectra</button
       ><button data-view="quality">Trace QC</button
       ><button data-view="report">Report</button
       ><span class="push dim" id="summary"></span>
     </nav>
     <div id="processing" class="panel"></div>
+    <dialog id="windowDialog" class="setup">
+      <div class="row bar">
+        <h2>Analysis windows</h2>
+        <button class="push" onclick="addWindow()">+ Add window</button>
+      </div>
+      <p class="dim">
+        Enter absolute survey times or signed offsets from the seabed in
+        milliseconds. Include a margin for the operator at both survey edges.
+      </p>
+      <div id="winList"></div>
+      <div class="row bar">
+        <b>Seabed</b
+        ><label>Constant (ms) <input id="bed" type="number" step="any" /></label
+        ><button onclick="$('pickFile').click()">Load picks CSV</button
+        ><input id="pickFile" type="file" hidden accept=".csv" /><button
+          id="clearBed"
+          onclick="clearPicks()"
+        >
+          Use constant
+        </button>
+      </div>
+      <p id="pickInfo" class="dim"></p>
+      <small
+        >CSV columns in order — trace (1-based), time in ms or inline,
+        crossline, time in ms. Missing picks are excluded.</small
+      >
+
+      <p role="alert" class="feedback"></p>
+      <div class="row bar">
+        <button onclick="cancelSetup()">Cancel</button
+        ><button class="primary push" onclick="applySetup()">
+          Apply windows
+        </button>
+      </div>
+    </dialog>
+    <dialog id="operatorDialog" class="setup">
+      <h2>1D matching operator</h2>
+      <div class="row bar">
+        <label
+          >Fit monitor to baseline
+          <select id="train"></select
+        ></label>
+      </div>
+      <div class="row bar">
+        <label
+          >Length (taps)
+          <select id="taps">
+            <option>1</option>
+            <option>3</option>
+            <option>5</option>
+            <option selected>9</option>
+            <option>15</option>
+            <option>21</option>
+          </select></label
+        ><label
+          >Damping (%)
+          <input
+            id="damping"
+            type="number"
+            value="1"
+            min=".001"
+            max="100"
+            step="any"
+        /></label>
+      </div>
+      <small
+        >One centered FIR filter across all training traces. Use a stable
+        interval for fitting and a separate target for validation. Original
+        surveys stay unchanged.</small
+      >
+
+      <div class="row bar">
+        <label
+          >Phase model
+          <select id="phaseModel">
+            <option value="mixed">Mixed phase</option>
+            <option value="symmetric">Symmetric · 0° or 180°</option>
+          </select></label
+        ><small id="duration"></small>
+      </div>
+      <p class="dim">
+        The amplitude and phase spectra show the filter response from DC to
+        Nyquist. The separate bulk shift is excluded.
+      </p>
+      <p role="alert" class="feedback"></p>
+      <div class="row bar">
+        <button onclick="cancelSetup()">Cancel</button
+        ><button onclick="previewFilter()">Preview response</button
+        ><button class="primary push" onclick="applySetup()">
+          Apply operator
+        </button>
+      </div>
+      <div id="preview" hidden>
+        <small id="previewLabel"></small>
+        <div class="responses">
+          <div>Amplitude · gain<canvas id="previewAmp"></canvas></div>
+          <div>Phase · degrees<canvas id="previewPhase"></canvas></div>
+        </div>
+      </div>
+    </dialog>
     <div id="windows" hidden>
       <div class="panel">
         <div class="row bar">
-          <h2>Window maps</h2>
-          <small id="winShift"></small
-          ><button class="push" onclick="addWindow()">+ Add window</button
-          ><button class="primary" onclick="calculate()">Calculate maps</button>
+          <button
+            class="primary"
+            id="editWindows"
+            onclick="openSetup('windowDialog')"
+          >
+            Set windows</button
+          ><button id="editOperator" onclick="openSetup('operatorDialog')">
+            1D matching operator</button
+          ><small id="winShift"></small
+          ><button class="push" onclick="show('sections')">
+            Inspect section ↗
+          </button>
         </div>
-        <div class="windowGrid">
-          <div>
-            <div id="winList"></div>
-            <div class="row bar">
-              <b>Seabed</b
-              ><label
-                >Constant (ms)
-                <input id="bed" type="number" step="any" /></label
-              ><button onclick="$('pickFile').click()">Load picks CSV</button
-              ><input id="pickFile" type="file" hidden accept=".csv" /><button
-                id="clearBed"
-                onclick="clearPicks()"
-              >
-                Use constant
-              </button>
-            </div>
-            <p id="pickInfo" class="dim"></p>
-            <small
-              >CSV columns in order — trace (1-based), time in ms or inline,
-              crossline, time in ms. Missing picks are excluded.</small
-            >
-          </div>
-          <div>
-            <h2>1D matching operator</h2>
-            <div class="row bar">
-              <label
-                >Fit monitor to baseline
-                <select id="train"></select
-              ></label>
-            </div>
-            <div class="row bar">
-              <label
-                >Length (taps)
-                <select id="taps">
-                  <option>1</option>
-                  <option>3</option>
-                  <option>5</option>
-                  <option selected>9</option>
-                  <option>15</option>
-                  <option>21</option>
-                </select></label
-              ><label
-                >Damping (%)
-                <input
-                  id="damping"
-                  type="number"
-                  value="1"
-                  min=".001"
-                  max="100"
-                  step="any"
-              /></label>
-            </div>
-            <small
-              >One centered FIR filter across all training traces. Use a stable
-              interval for fitting and a separate target for validation.
-              Original surveys stay unchanged.</small
-            >
-          </div>
-        </div>
-        <div id="winMessage" class="bar" role="status"></div>
+        <div id="winMessage" role="status"></div>
       </div>
       <div id="winOutput" hidden>
         <div class="panel">
@@ -192,77 +239,19 @@
         </div>
         <div class="panel" id="wave">
           <div class="row bar">
-            <h2>Operator coefficients</h2>
+            <h2>1D operator response</h2>
+            <button onclick="saveResponse()">Spectra CSV</button>
             <small id="fitInfo"></small
             ><button class="push" onclick="exportFilter()">Operator CSV</button>
           </div>
-          <canvas id="impulse"></canvas>
-        </div>
-      </div>
-    </div>
-    <div id="volume" hidden>
-      <div class="panel">
-        <div class="bar row">
-          <h2>Survey navigator</h2>
-          <select id="attribute" aria-label="Map attribute">
-            <option>NRMS (%)</option>
-            <option>Predictability (%)</option>
-            <option>Correlation</option>
-            <option>RMS ratio</option>
-            <option>Baseline slice</option>
-            <option>Monitor slice</option>
-            <option>Difference slice</option>
-          </select>
-          <label
-            >Time <input type="range" min="0" id="slice" />
-            <output id="timeRead"></output
-          ></label>
-          <label class="push"
-            >Sections
-            <select id="survey">
-              <option>Baseline</option>
-              <option>Monitor</option>
-              <option selected>Difference</option>
-            </select></label
-          >
-          <button onclick="show('sections')">Inspect line ↗</button>
-        </div>
-        <div class="navigator">
-          <div class="plan">
-            <div class="row">
-              <small id="mapLabel"></small
-              ><output class="push" id="point"></output>
-            </div>
-            <canvas id="map"></canvas>
-            <div class="row">
-              <select id="stretch" aria-label="Color range">
-                <option>Data range</option>
-                <option>Fixed scale</option></select
-              ><small id="low"></small><span id="legend"></span
-              ><small id="high"></small>
-            </div>
+          <div class="responses">
+            <div>Amplitude · gain<canvas id="ampPlot"></canvas></div>
+            <div>Phase · degrees<canvas id="phasePlot"></canvas></div>
           </div>
-          <div class="cuts">
-            <div>
-              <div class="row">
-                <b id="ilTitle"></b><small class="push">Time (ms) ↓</small>
-              </div>
-              <canvas id="inline"></canvas>
-            </div>
-            <div id="crossPanel">
-              <div class="row">
-                <b id="xlTitle"></b><small class="push">Time (ms) ↓</small>
-              </div>
-              <canvas id="crossline"></canvas>
-            </div>
-          </div>
-        </div>
-        <div class="row bar dim">
-          <span id="scope"></span
-          ><span class="push"
-            >Click a map or section to move the cursor. Blank cells have no
-            value.</span
-          >
+          <details ontoggle="if(this.open)draw()">
+            <summary>Impulse response · lag (ms)</summary>
+            <canvas id="impulse"></canvas>
+          </details>
         </div>
       </div>
     </div>
@@ -478,8 +467,8 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=3.1.0"></script>
-  <script src="window-ui.js?v=3.1.0"></script>
-  <script src="workbench.js?v=3.1.0"></script>
-  <script src="studio.js?v=3.1.0"></script>
+  <script src="windowing.js?v=3.2.0"></script>
+  <script src="window-ui.js?v=3.2.0"></script>
+  <script src="workbench.js?v=3.2.0"></script>
+  <script src="studio.js?v=3.2.0"></script>
 </html>

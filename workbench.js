@@ -31,16 +31,8 @@ function geometry() {
         lines: [all],
       };
   grid.volume = ok;
-  $("slice").max = m - 1;
-  $("slice").value = Math.floor(m * 0.56);
   $("direction").selectedIndex = axis = 0;
   $("direction").disabled = !ok;
-  $("scope").textContent = ok
-    ? il.length +
-      " inlines × " +
-      xl.length +
-      " crosslines · QC covers the full grid"
-    : "Trace order · no complete 2D header grid";
 }
 function current() {
   const { il, xl, pairs, lines } = grid;
@@ -212,107 +204,9 @@ function raster(canvas, rows, cols, pixel, x, y, xnames, ynames) {
   canvas.onclick = (e) => {
     const a = clamp(Math.floor(((e.offsetX - 55) * cols) / W), 0, cols - 1),
       b = clamp(Math.floor(((e.offsetY - 12) * rows) / hgt), 0, rows - 1);
-    if (["map", "preMap", "postMap"].includes(canvas.id))
-      selectTrace(grid.lines[b][a]);
-    else {
-      $("slice").value = b;
-      selectTrace(
-        canvas.id === "inline"
-          ? grid.lines[grid.il.indexOf(grid.pairs[k][0])][a]
-          : grid.lines[a][grid.xl.indexOf(grid.pairs[k][1])],
-      );
-    }
+    selectTrace(grid.lines[b][a]);
   };
 }
-function maps(r, c) {
-  const { il, xl, lines, volume } = grid;
-  const q = $("attribute").selectedIndex,
-    t = +$("slice").value;
-  const range = [
-    [0, 200],
-    [0, 100],
-    [-1, 1],
-    [0, 2],
-    [-peak, peak],
-    [-peak, peak],
-    [-peak, peak],
-  ][q];
-  const sample = (j, i, type) =>
-    type === 0 ? A[j][i] : type === 1 ? B[j - s]?.[i] : B[j - s]?.[i] - A[j][i];
-  const val = (i) => (q < 4 ? stats[i][q] : sample(t, i, q - 4));
-  if (!$("stretch").selectedIndex) {
-    const vals = stats.map((_, i) => val(i)).filter(Number.isFinite);
-    if (vals.length) {
-      let min = Math.min(...vals),
-        max = Math.max(...vals);
-      if (q >= 4) {
-        max = Math.max(Math.abs(min), Math.abs(max));
-        min = -max;
-      }
-      if (max - min > 1e-10) {
-        range[0] = min;
-        range[1] = max;
-      }
-    }
-  }
-  const grad = q >= 4 || q === 2 ? 1 : 0;
-  $("legend").style.background =
-    "linear-gradient(90deg," + ramps[grad].join(",") + ")";
-  $("low").textContent = fmt(range[0]);
-  $("high").textContent = fmt(range[1]);
-  $("timeRead").textContent = fmt(time(t)) + " ms";
-  $("point").textContent =
-    (volume ? "IL " + il[r] + "  /  XL " + xl[c] : "Trace " + (k + 1)) +
-    "   ·   " +
-    display(val(k), q);
-  $("mapLabel").textContent = volume
-    ? "Inline ↓   ·   Crossline →"
-    : "Trace order →";
-  raster(
-    $("map"),
-    il.length,
-    xl.length,
-    (y, x) => {
-      const v = val(lines[y][x]);
-      return isFinite(v)
-        ? color((v - range[0]) / (range[1] - range[0]), grad)
-        : null;
-    },
-    c,
-    r,
-    xl,
-    volume ? il : [""],
-  );
-  $("crossPanel").hidden = !volume;
-  const times = Array.from({ length: m }, (_, j) => fmt(time(j)));
-  function section(id, list, labels, index) {
-    raster(
-      $(id),
-      m,
-      list.length,
-      (j, z) => {
-        const v = sample(j, list[z], $("survey").selectedIndex);
-        return isFinite(v) ? color(0.5 + (0.5 * v) / peak, 1) : null;
-      },
-      index,
-      t,
-      labels,
-      times,
-    );
-  }
-  $("ilTitle").textContent = volume ? "Inline " + il[r] : "Section";
-  section("inline", lines[r], xl, c);
-  if (volume) {
-    $("xlTitle").textContent = "Crossline " + xl[c];
-    section(
-      "crossline",
-      lines.map((row) => row[c]),
-      il,
-      r,
-    );
-  }
-}
-// One-sided Hann amplitude spectrum, normalized by coherent window gain.
 function spectrum(values) {
   const N = 2 ** Math.ceil(Math.log2(values.length)),
     x = new Float64Array(N),
@@ -432,8 +326,7 @@ function initialize() {
     draw();
   };
   $("lineNo").oninput = () => selectLine(+$("lineNo").value);
-  for (const id of ["slice", "attribute", "survey", "db", "stretch"])
-    $(id).oninput = draw;
+  for (const id of ["db"]) $(id).oninput = draw;
   $("freqTrace").onchange = () =>
     selectTrace(clamp(Math.round(+$("freqTrace").value) - 1, 0, n - 1));
   $("freqSave").onclick = () =>
@@ -461,11 +354,7 @@ const fields = [
   "end",
   "shift",
   "trace",
-  "slice",
-  "survey",
   "direction",
-  "attribute",
-  "stretch",
   "gain",
   "palette",
   "notes",
@@ -537,7 +426,7 @@ async function listLocal() {
         zoomed = p.zoomed;
         if (p.windows) restoreWindows(p.windows);
         update();
-        show(p.view);
+        show(p.view === "volume" ? "windows" : p.view);
         $("library").close();
       } catch (e) {
         localError(e);

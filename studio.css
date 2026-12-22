@@ -638,3 +638,56 @@ nav {
     display: none !important;
   }
 }
+dialog.setup {
+  width: 780px;
+  max-width: 95vw;
+  max-height: 92vh;
+  padding: 22px;
+}
+.setup .row {
+  flex-wrap: wrap;
+}
+.setup input {
+  display: inline-block;
+  margin: 0;
+}
+.setup input[hidden] {
+  display: none;
+}
+.setup .bar {
+  padding: 12px 0;
+}
+.feedback {
+  color: #ffac84;
+}
+.responses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 15px;
+}
+.responses > div {
+  min-width: 0;
+  color: #a7c1d6;
+  font-size: 13px;
+}
+.responses canvas {
+  height: 210px;
+}
+#preview canvas {
+  height: 162px;
+}
+#winMessage {
+  padding: 9px 16px;
+  color: #a7c1d6;
+  font-size: 13px;
+}
+#wave summary {
+  padding: 14px;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .responses {
+    grid-template-columns: 1fr;
+  }
+}

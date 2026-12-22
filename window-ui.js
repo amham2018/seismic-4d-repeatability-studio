@@ -3,6 +3,14 @@ let bedPicks = null,
   loadId = 0;
 function invalidate(msg = "Settings changed. Calculate maps to refresh.") {
   winResult = null;
+  if (editing) {
+    editing.querySelector(".feedback").textContent = msg.startsWith(
+      "Settings changed",
+    )
+      ? ""
+      : msg;
+    $("preview").hidden = true;
+  }
   $("winOutput").hidden = true;
   $("winMessage").textContent = msg;
 }
@@ -15,6 +23,7 @@ function windowSettings() {
     })),
     bed: $("bed").value,
     picks: bedPicks,
+    phase: $("phaseModel").value,
     train: $("train").value,
     taps: $("taps").value,
     damping: $("damping").value,
@@ -72,13 +81,14 @@ function restoreWindows(config) {
   config.windows.forEach(addWindow);
   for (const id of ["bed", "train", "taps", "damping"])
     $(id).value = config[id];
+  $("phaseModel").value = config.phase || "mixed";
   clearPicks(config.picks);
   invalidate(
     "Window times are inclusive. Traces without full window and filter coverage are excluded.",
   );
 }
 function resetWindows() {
-  const pad = m >= 24 ? 4 : 0,
+  const pad = m >= 48 ? 11 : m >= 24 ? 4 : 0,
     mid = Math.floor(m / 2);
   const windows = [
     { relative: false, start: time(pad), end: time(m - 1 - pad) },
@@ -95,8 +105,11 @@ function resetWindows() {
     taps: "9",
     damping: 1,
   });
-  for (const id of ["winList", "bed", "train", "taps", "damping"])
-    $(id).oninput = () => invalidate();
+  for (const id of ["winList", "bed", "train", "taps", "damping", "phaseModel"])
+    $(id).oninput = () => {
+      invalidate();
+      durationLabel();
+    };
   $("target").onchange = $("metric").onchange = () => drawWindows(...current());
   $("pickFile").onchange = async (e) => {
     const file = e.target.files[0];
@@ -141,7 +154,8 @@ function calculate() {
         );
       return v;
     });
-    const fit = (i) => estimate(A, B, ranges[i], s, radius, damp);
+    const fit = (i) =>
+      estimate(A, B, ranges[i], s, radius, damp, config.phase === "symmetric");
     const shared = train === "each" || train === "off" ? null : fit(+train);
     const results = ranges.map((g, i) => {
       const operator = train === "each" ? fit(i) : shared;
@@ -171,12 +185,22 @@ function calculate() {
 }
 function drawWindows(r, c) {
   $("winShift").textContent =
-    "Monitor shift " +
-    fmt(s * dt) +
-    " ms from Survey map · Independent windows (ms)";
+    "Monitor shift " + fmt(s * dt) + " ms · Set shift in Sections";
   if (!winResult) return;
   const i = +$("target").value,
     q = $("metric").selectedIndex;
+  const def = winResult.config.windows[i];
+  $("winShift").textContent =
+    "W" +
+    (i + 1) +
+    " · " +
+    (def.relative ? "Seabed offsets " : "Absolute ") +
+    def.start +
+    " to " +
+    def.end +
+    " ms · Shift " +
+    fmt(s * dt) +
+    " ms";
   const { operator, rows, ranges, pooled } = winResult.results[i];
   const { lines, il, xl, volume } = grid;
   const vals = rows
@@ -232,11 +256,14 @@ function drawWindows(r, c) {
   if (operator) {
     const v = operator.coefficients,
       half = (v.length - 1) / 2;
+    plotResponse(v, "ampPlot", "phasePlot");
     $("fitInfo").textContent =
       operator.count +
       " samples · " +
       v.length +
-      " taps · lag in ms · peak |coefficient| " +
+      " taps · " +
+      winResult.config.phase +
+      " · peak |coefficient| " +
       Math.max(...v.map(Math.abs)).toPrecision(5);
     const [ctx, W, H] = context($("impulse")),
       scale = Math.max(...v.map(Math.abs)) || 1;
@@ -332,4 +359,147 @@ function exportWindows() {
     });
   });
   download("window-maps.csv", csv.join("\n"), "text/csv");
+}
+
+let editing = null,
+  priorSetup;
+function durationLabel() {
+  const half = (+$("taps").value - 1) / 2;
+  $("duration").textContent =
+    "Lag ±" + fmt(half * dt) + " ms · " + fmt(500 / dt) + " Hz Nyquist";
+}
+function openSetup(id) {
+  priorSetup = {
+    config: windowSettings(),
+    target: $("target").selectedIndex,
+    result: winResult,
+    message: $("winMessage").textContent,
+  };
+  editing = $(id);
+  editing.querySelector(".feedback").textContent = "";
+  $("preview").hidden = true;
+  durationLabel();
+  editing.oncancel = (e) => {
+    e.preventDefault();
+    cancelSetup();
+  };
+  editing.showModal();
+  if (id === "operatorDialog" && winResult) renderPreview();
+}
+function cancelSetup() {
+  editing.close();
+  editing = null;
+  restoreWindows(priorSetup.config);
+  $("target").selectedIndex = priorSetup.target;
+  winResult = priorSetup.result;
+  $("winMessage").textContent = priorSetup.message;
+  $("winOutput").hidden = !winResult;
+  priorSetup = null;
+  draw();
+}
+function applySetup() {
+  calculate();
+  if (!winResult) return;
+  editing.close();
+  editing = null;
+  priorSetup = null;
+  draw();
+}
+function previewFilter() {
+  calculate();
+  if (winResult) renderPreview();
+}
+function renderPreview() {
+  const i = +$("target").value,
+    op = winResult.results[i].operator;
+  if (!op) {
+    editing.querySelector(".feedback").textContent = "Matching is off.";
+    return;
+  }
+  editing.querySelector(".feedback").textContent = "";
+  $("preview").hidden = false;
+  $("previewLabel").textContent =
+    "Training window W" +
+    (winResult.config.train === "each" ? i + 1 : +winResult.config.train + 1) +
+    " · " +
+    op.count +
+    " samples";
+  plotResponse(op.coefficients, "previewAmp", "previewPhase");
+}
+function saveResponse() {
+  const result = winResult.results[+$("target").value],
+    training =
+      winResult.config.train === "each"
+        ? +$("target").value
+        : +winResult.config.train;
+  const values = operatorSpectrum(result.operator.coefficients, dt);
+  download(
+    "response-W" + (training + 1) + ".csv",
+    [
+      "Training window,Frequency Hz,Amplitude gain,Phase degrees,Separate shift ms",
+      ...values.map((row) => [training + 1, ...row, s * dt].join(",")),
+    ].join("\n"),
+    "text/csv",
+  );
+}
+function plotResponse(v, amp, phase) {
+  const points = operatorSpectrum(v, dt);
+  for (const q of [1, 2]) {
+    const [c, w, H] = context($(q === 1 ? amp : phase));
+    const W = w - 79,
+      height = H - 55,
+      nyq = 500 / dt;
+    const lower = q === 1 ? 0 : -180,
+      upper = q === 1 ? Math.max(1.1, ...points.map((p) => p[1] * 1.05)) : 180;
+    const y = (a) => 13 + ((upper - a) / (upper - lower)) * height;
+    const X = (f) => 49 + (f / nyq) * W;
+    c.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const value = lower + ((upper - lower) * i) / 4;
+      line(
+        c,
+        [
+          [49, y(value)],
+          [49 + W, y(value)],
+        ],
+        "#334155",
+      );
+      c.fillText(
+        q === 1 ? +value.toPrecision(3) : value + "°",
+        44,
+        y(value) + 4,
+        42,
+      );
+    }
+    c.textAlign = "center";
+    const ticks = W < 350 ? 3 : 5;
+    for (let i = 0; i <= ticks; i++) {
+      const hz = (nyq * i) / ticks;
+      line(
+        c,
+        [
+          [X(hz), 13],
+          [X(hz), 13 + height],
+        ],
+        "#26354a",
+      );
+      c.fillText(+hz.toPrecision(4), X(hz), H - 22, 50);
+    }
+    c.fillText("Frequency (Hz)", w / 2, H - 4);
+    let prior = null;
+    c.strokeStyle = q === 1 ? colors[0] : colors[1];
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const p of points) {
+      if (p[q] === null) {
+        prior = null;
+        continue;
+      }
+      if (prior === null || (q === 2 && Math.abs(prior - p[q]) > 180))
+        c.moveTo(X(p[0]), y(p[q]));
+      else c.lineTo(X(p[0]), y(p[q]));
+      prior = p[q];
+    }
+    c.stroke();
+  }
 }
