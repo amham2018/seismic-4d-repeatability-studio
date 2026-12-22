@@ -1,124 +1,227 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Strata · 4D Repeatability Studio</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0b1017;color:#ecf2fa;font:14px Arial,sans-serif;--line:#293340;--mint:#50dfbf;--muted:#9caec1}header,section,.row,article,footer{display:flex;align-items:center;gap:12px}header{border-bottom:1px solid var(--line);height:68px;padding:0 4%;background:#101720}strong{font-size:21px;letter-spacing:-.8px}small,label,footer,.dim{color:var(--muted);font-size:13px}button,select,input{font:inherit;color:inherit;background:#192330;border:1px solid #334050;padding:9px 13px;border-radius:7px}button,select{cursor:pointer}button:hover{border-color:var(--mint)}.primary{background:var(--mint);color:#062822;border:0;font-weight:bold;padding:10px 16px}main{width:92%;max-width:1650px;margin:auto}.push{margin-left:auto}h1{font-size:27px;letter-spacing:-.9px;margin:0 0 8px}h2{font-size:15px;margin:0}section{margin:26px 0 20px;flex-wrap:wrap}.tag{color:var(--mint);background:#12332f;padding:6px 10px;border-radius:6px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}article,.panel,dialog{background:#121b26;border:1px solid var(--line);border-radius:11px;color:inherit}article{padding:17px 20px;justify-content:space-between}article b{display:block;font:600 26px monospace;margin-top:7px}article canvas{width:38%;height:42px}.panel{margin-top:17px;overflow:hidden}.bar{padding:15px 19px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px;gap:18px}.plots .row{margin:0 0 10px 4px;font-weight:bold}.plots small{margin-left:auto;font:12px monospace}canvas{display:block;width:100%}.plots canvas{height:clamp(310px,40vh,540px);cursor:crosshair}i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mint)}.orange{background:#ffb56a}.purple{background:#b19aff}.scale{width:110px;height:9px;background:linear-gradient(90deg,#1646ac,#f7f8f8,#ce293c);border-radius:3px}input[type=range]{width:110px;accent-color:var(--mint);padding:0;vertical-align:middle}input[type=number]{width:88px;padding:6px}#curve{height:174px}footer{padding:18px 0 30px;flex-wrap:wrap}dialog{max-width:min(460px,94vw);line-height:1.6}dialog::backdrop{background:#000a}dialog input{display:block;margin:6px 0 15px;width:100%}#error{color:#ffab90}output{color:var(--mint);font-family:monospace}#name{overflow-wrap:anywhere}
-@media(max-width:930px){.grid{grid-template-columns:1fr 1fr}.plots{grid-template-columns:1fr}.wide{display:none}header{gap:6px}button,.primary{padding:9px;font-size:12px}article{padding:12px}article b{font-size:20px}.row{flex-wrap:wrap}article canvas{width:26%}}
-</style>
-<header><svg width="35" height="36" viewBox="0 0 36 36" stroke="#50dfbf" stroke-width="3" stroke-linecap="round"><path d="M3 16v5m6-12v18m6-24v30m6-21v12m6-16v20m6-13v6"/></svg><strong>Strata</strong><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span><button class="push" onclick="$('modal').showModal()">↑ &nbsp; Import CSV</button><button class="primary" onclick="save()">↓ &nbsp; Export QC</button></header>
-<main><section><div><h1>Repeatability analysis</h1><span id="name" class="dim"></span></div><span class="tag push" id="source">Synthetic demo</span><button onclick="demo()">Reset demo</button></section>
-<div class="grid" id="cards"></div>
-<div class="panel">
-<div class="bar row"><h2>Seismic sections</h2><span class="push"></span><label>Display gain &nbsp;<input id="gain" type="range" min=".2" max="4" step=".1" value="1"> <output id="factor"></output></label><select id="palette" aria-label="Color palette"><option>Blue / Red</option><option>Grayscale</option><option>Red / Blue</option></select><div class="row dim">− <span class="scale"></span> +</div></div>
-<div class="plots">
-<div><div class="row"><i></i>Baseline<small>Reference</small></div><canvas></canvas></div>
-<div><div class="row"><i class="orange"></i>Monitor<small id="offset"></small></div><canvas></canvas></div>
-<div><div class="row"><i class="purple"></i>Difference<small>Monitor − Baseline</small></div><canvas></canvas></div>
-</div>
-<div class="row bar" style="border-top:1px solid var(--line);border-bottom:none"><label>Time gate (ms) &nbsp; <input type="number" id="start"> – <input type="number" id="end"></label><button onclick="full()">Full range</button><span class="push"></span><label>Monitor shift (samples) &nbsp; <input id="shift" type="number" value="0" step="1"></label><button onclick="align()">Auto-align</button></div>
-</div>
-<div class="panel"><div class="bar row"><h2>Trace comparison</h2><label>Trace <input id="trace" type="number" min="1"></label><div class="row push dim"><i></i>Baseline <i class="orange"></i>Monitor <i class="purple"></i>Difference</div></div><canvas id="curve"></canvas></div>
-<footer>Click a section to pick a trace. Metrics use the time gate and overlapping samples. <span class="push">All processing stays in your browser.</span></footer></main>
-<dialog id="modal"><h2>Import paired seismic sections</h2><p class="dim">Choose two matching CSV matrices without headers. Each row is a time sample, each column a trace. Use the same trace order and sampling for both surveys. Maximum 2 million values per file.</p>
-<label>Baseline CSV<input type="file" id="base" accept=".csv"></label><label>Monitor CSV<input type="file" id="mon" accept=".csv"></label>
-<label>Sample interval (ms)<input type="number" id="dt" value="2" step="any"></label><label>First sample (ms)<input type="number" id="t0" value="0" step="any"></label><p id="error"></p><div class="row"><button onclick="$('modal').close()">Cancel</button><button class="primary push" onclick="readPair()">Analyze pair</button></div></dialog>
-<script>
-const $=id=>document.getElementById(id),colors=['#51dfbf','#ffb56a','#b19aff','#67baff'],titles=['NRMS (%)','Predictability (%)','Correlation','RMS ratio (M/B)'],plots=[...document.querySelectorAll('.plots canvas')]
-$('cards').innerHTML=titles.map((s,i)=>'<article><div><small>'+s+'</small><b></b></div><canvas title="'+s+' by trace"></canvas></article>').join('')
-let A,B,n,m,dt,t0,peak,k,l,h,s,stats,total
-const time=j=>t0+j*dt, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fmt=x=>+x.toFixed(5)
-function demo(){
-let seed=37,rand=()=>((seed=seed*16807%2147483647)/2147483647-.5)
-let events=Array.from({length:62},(_,i)=>[i*7+rand()*5,rand()*1.8,rand()*6])
-function make(b){return Array.from({length:401},(_,j)=>Array.from({length:180},(_,i)=>{
-let x=i/180,y=j-15*Math.sin(x*5+j*.007)-6*Math.cos(x*11+j*.012)-(x>.62?10:0)-b*(1+.4*Math.sin(x*8))
-let v=rand()*.075
-for(let [p,a,r] of events){let u=(y-p-r*Math.sin(x*9+p*.02))/3.6;if(Math.abs(u)<4)v+=a*(1-2*u*u)*Math.exp(-u*u)*(1-b*.58*Math.exp(-((p-240)**2/1100+(x-.46)**2/.024)))}
-return v}))}
-loadPair(make(0),make(1),2,1200,'North Sea model   /   Inline 1240',true)}
-function loadPair(a,b,d,t,name,demo=false){
-A=a;B=b;n=A[0].length;m=A.length;dt=d;t0=t;peak=0
-for(let row of A)for(let v of row)peak=Math.max(peak,Math.abs(v))
-peak=peak*.75||1
-$('name').textContent=name+'   ·   '+n+' traces   ·   '+m+' samples   ·   '+dt+' ms interval'
-$('source').textContent=demo?'Synthetic demo':'Local CSV'
-$('trace').value=Math.ceil(n/2);$('trace').max=n;$('shift').value=0;$('gain').value=1;full()}
-function full(){$('start').value=t0;$('end').value=time(m-1);update()}
-function metrics(a,b,c,d,count){
-let x=Math.sqrt(a),y=Math.sqrt(b),r=x&&y?clamp(c/x/y,-1,1):NaN
-return [x+y?200*Math.sqrt(d)/(x+y):NaN,100*r*r,r,x?y/x:NaN]}
-function update(){
-k=clamp(Math.round(+$('trace').value),1,n)-1;$('trace').value=k+1
-l=clamp(Math.round(($('start').value-t0)/dt),0,m-2);h=clamp(Math.round(($('end').value-t0)/dt),l+1,m-1)
-s=clamp(Math.round($("shift").value*1),l-m+2,h-1);l=Math.max(l,s);h=Math.min(h,m-1+s)
-$('shift').value=s;$('start').value=time(l);$('end').value=time(h)
-$('offset').textContent=(s>0?'+':'')+fmt(s*dt)+' ms shift'
-stats=[];let sums=[0,0,0,0]
-for(let i=0;i<n;i++){let a=0,b=0,c=0,d=0
-for(let j=l;j<=h;j++){let x=A[j][i],y=B[j-s][i];a+=x*x;b+=y*y;c+=x*y;d+=(x-y)**2}
-stats.push(metrics(a,b,c,d));[a,b,c,d].forEach((v,q)=>sums[q]+=v)}
-total=metrics(...sums);draw()}
-function align(){
-let limit=Math.min(10,Math.floor((h-l+1)/4)),best=-Infinity,shift=0
-for(let z=-limit;z<=limit;z++){let a=0,b=0,c=0
-for(let j=l+limit;j<=h-limit;j++)for(let i=0;i<n;i++){let x=A[j][i],y=B[j-z][i];a+=x*x;b+=y*y;c+=x*y}
-let r=c/Math.sqrt(a*b);if(r>best||(r===best&&Math.abs(z)<Math.abs(shift))){best=r;shift=z}}
-$('shift').value=shift
-if(shift<0) $('end').value=time(Math.min(h,m-1+shift))
-if(shift>0) $('start').value=time(Math.max(l,shift))
-update()}
-function context(el){let w=el.clientWidth,h=el.clientHeight;el.width=2*w;el.height=2*h;let c=el.getContext('2d');c.scale(2,2);c.fillStyle='#a8b7c9';c.font='11px monospace';return [c,w,h]}
-function line(c,points,color,width=1){c.beginPath();points.forEach(([x,y])=>c.lineTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.stroke()}
-function draw(){
-document.querySelectorAll('article').forEach((el,q)=>{
-el.querySelector('b').textContent=Number.isFinite(total[q])?total[q].toFixed(q<2?1:3):'—'
-let [c,w,H]=context(el.querySelector('canvas')),v=stats.map(a=>a[q]),min=Infinity,max=-Infinity
-for(let a of v)if(isFinite(a)){min=Math.min(min,a);max=Math.max(max,a)}
-line(c,v.map((a,i)=>[i*w/(n-1),isFinite(a)?H-5-(H-10)*(a-min)/(max-min||1):H]),colors[q],1.5)
-})
-let g=+$('gain').value,p=$('palette').selectedIndex
-$('factor').value=g.toFixed(1)+'×'
-document.querySelector('.scale').style.background=['linear-gradient(90deg,#1646ac,#fff,#ce293c)','linear-gradient(90deg,black,white)','linear-gradient(90deg,#ce293c,#fff,#1646ac)'][p]
-plots.forEach((el,q)=>{
-let [c,W,H]=context(el),w=W-52,hgt=H-36,tmp=document.createElement('canvas');tmp.width=n;tmp.height=m
-let ctx=tmp.getContext('2d'),img=ctx.createImageData(n,m),data=img.data
-for(let j=0;j<m;j++)for(let i=0;i<n;i++){
-let y=B[j-s]?.[i],a=A[j][i],v=clamp((q===0?a:q===1?y:y-a)*g/peak,-1,1),idx=4*(j*n+i)
-if(!isFinite(v))continue
-let t=Math.abs(v),rgb=(p===2?v<0:v>0)?[198,30,49]:[15,63,165]
-for(let u=0;u<3;u++)data[idx+u]=p===1?127*(1+v):249+(rgb[u]-249)*t
-data[idx+3]=255}
-ctx.putImageData(img,0,0);c.drawImage(tmp,43,23,w,hgt)
-c.textAlign='right'
-for(let i=0;i<=5;i++){let j=Math.round(i*(m-1)/5);c.fillText(fmt(time(j)),38,26+j*hgt/(m-1),37)}
-c.fillText('ms',37,12);c.textAlign='center'
-for(let i=0;i<=4;i++){let x=Math.round(i*(n-1)/4);c.fillText(x+1,43+(x+.5)*w/n,12)}
-c.fillStyle='#09132688';c.fillRect(43,23,w,l*hgt/m);c.fillRect(43,23+(h+1)*hgt/m,w,(m-h-1)*hgt/m)
-let x=43+(k+.5)*w/n;line(c,[[x,23],[x,23+hgt]],'#152636',3);line(c,[[x,23],[x,23+hgt]],colors[0],1.4)
-})
-let [c,w,H]=context($('curve'))
-for(let i=0;i<=6;i++){let x=35+(w-70)*i/6;line(c,[[x,10],[x,H-30]],'#293340');c.textAlign='center';c.fillText(fmt(time(Math.round(l+(h-l)*i/6)))+' ms',x,H-10,Math.min(68,w/7))}
-line(c,[[35,H/2-10],[w-35,H/2-10]],'#516176')
-let series=[[],[],[]],scale=0
-for(let j=l;j<=h;j++){let a=A[j][k],b=B[j-s][k];[a,b,b-a].forEach((v,i)=>{scale=Math.max(scale,Math.abs(v));series[i].push(v)})}
-series.forEach((arr,i)=>line(c,arr.map((v,j)=>[35+j*(w-70)/(h-l),H/2-10-v*(H/2-23)/(scale||1)]),colors[i],1.5))
-}
-async function readPair(){
-try{
-async function parse(id){
-let f=$(id).files[0];if(!f||f.size>48000000)throw Error('Select both CSV files, each under 48 MB.')
-let lines=(await f.text()).trim().split(/\r?\n/),width=lines[0].split(',').length
-if(width<2||lines.length<2||width*lines.length>2000000||Math.max(width,lines.length)>16000)throw Error('Use at least 2 × 2 and at most 16,000 rows or columns, within the value limit.')
-return lines.map((r,i)=>{let v=r.split(',');if(v.length!==width||v.some(x=>!x.trim()||!isFinite(+x)))throw Error('Invalid '+id+' CSV row '+(i+1));return v.map(Number)})}
-let a=await parse('base'),b=await parse('mon'),d=+$('dt').value,t=$('t0').value
-if(a.length!==b.length||a[0].length!==b[0].length)throw Error('Survey dimensions must match.')
-if(!(d>0)||!t||!isFinite(+t+d*a.length))throw Error('Check interval and start time.')
-loadPair(a,b,d,+t,$('base').files[0].name+' / '+$('mon').files[0].name);$('modal').close();$('error').textContent=''
-}catch(e){$('error').textContent=e.message}}
-function save(){
-let csv=['Trace,Start ms,End ms,Shift ms,'+titles.join(','),...[total,...stats].map((a,i)=>[i||'All',time(l),time(h),s*dt,...a.map(x=>isFinite(x)?x:'')].join(','))].join('\n')
-let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='repeatability-qc.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-plots.forEach(el=>el.onclick=e=>{$('trace').value=1+Math.floor((e.offsetX-43)*n/(el.clientWidth-52));update()})
-for(let id of ['trace','shift','start','end'])$(id).onchange=update
-$('gain').oninput=draw;$('palette').onchange=draw;window.onresize=draw;demo()
-</script></html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Strata · 4D Repeatability Studio</title>
+  <link rel="stylesheet" href="studio.css?v=2" />
+  <header>
+    <svg
+      width="35"
+      height="36"
+      viewBox="0 0 36 36"
+      stroke="#50dfbf"
+      stroke-width="3"
+      stroke-linecap="round"
+    >
+      <path d="M3 16v5m6-12v18m6-24v30m6-21v12m6-16v20m6-13v6" /></svg
+    ><strong>Strata</strong
+    ><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span
+    ><button class="push" onclick="$('guide').showModal()">Guide</button
+    ><button onclick="$('modal').showModal()">↑ &nbsp; Import surveys</button
+    ><button class="primary" onclick="save()">↓ &nbsp; Export CSV</button>
+  </header>
+  <main>
+    <section>
+      <div>
+        <h1>4D repeatability</h1>
+        <span id="name" class="dim"></span>
+      </div>
+      <span class="tag push" id="source">Synthetic demo</span
+      ><button onclick="demo()">Reset demo</button>
+    </section>
+    <div class="grid" id="cards"></div>
+    <nav class="row">
+      <button data-view="sections">Sections</button
+      ><button data-view="quality">Trace QC</button
+      ><button data-view="report">Report</button
+      ><span class="push dim" id="summary"></span>
+    </nav>
+    <div id="processing" class="panel"></div>
+    <div id="sections">
+      <div class="panel">
+        <div class="bar row">
+          <h2>Seismic sections</h2>
+          <button id="zoom" onclick="zoomed=!zoomed;draw()">Zoom to gate</button
+          ><span class="push"></span
+          ><label
+            >Display gain &nbsp;<input
+              id="gain"
+              type="range"
+              min=".2"
+              max="4"
+              step=".1"
+              value="1" />
+            <output id="factor"></output></label
+          ><select id="palette" aria-label="Color palette">
+            <option>Blue / Red</option>
+            <option>Grayscale</option>
+            <option>Red / Blue</option>
+          </select>
+          <div class="row dim">− <span class="scale"></span> +</div>
+        </div>
+        <div class="plots">
+          <div>
+            <div class="row"><i></i>Baseline<small>Reference</small></div>
+            <canvas></canvas>
+          </div>
+          <div>
+            <div class="row">
+              <i class="orange"></i>Monitor<small id="offset"></small>
+            </div>
+            <canvas></canvas>
+          </div>
+          <div>
+            <div class="row">
+              <i class="purple"></i>Difference<small>Monitor − Baseline</small>
+            </div>
+            <canvas></canvas>
+          </div>
+        </div>
+        <div id="controls" class="row bar">
+          <label
+            >Time gate (ms) &nbsp; <input type="number" id="start" /> –
+            <input type="number" id="end" /></label
+          ><button onclick="full()">Full range</button><span class="push"></span
+          ><label
+            >Shift (samples) &nbsp;
+            <input id="shift" type="number" value="0" step="1" /></label
+          ><button onclick="align()">Auto-align</button
+          ><button onclick="resetQC()">Reset</button>
+        </div>
+        <div class="bar row" id="cursor">
+          Move over a section to inspect amplitudes. Click to select a trace.
+        </div>
+      </div>
+      <div class="panel">
+        <div class="bar row">
+          <h2>Trace comparison</h2>
+          <label>Trace <input id="trace" type="number" min="1" /></label>
+          <div class="row push dim">
+            <i></i>Baseline <i class="orange"></i>Monitor
+            <i class="purple"></i>Difference
+          </div>
+        </div>
+        <canvas id="curve"></canvas>
+      </div>
+    </div>
+    <div id="quality" class="panel" hidden>
+      <div class="bar row">
+        <h2>Trace QC</h2>
+        <label
+          >Flag NRMS above (%)
+          <input id="limit" type="number" min="0" max="200" value="40" /></label
+        ><label><input type="checkbox" id="only" /> Flagged only</label
+        ><select id="sort">
+          <option>Highest NRMS</option>
+          <option>Trace order</option>
+          <option>Lowest correlation</option></select
+        ><span class="push dim" id="count"></span>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead>
+            <tr>
+              <th>Trace</th>
+              <th>IL/XL</th>
+              <th>Raw NRMS %</th>
+              <th>NRMS %</th>
+              <th>Predictability %</th>
+              <th>Correlation</th>
+              <th>RMS M/B</th>
+              <th>Review</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="bar row">
+        <button id="prev">Previous</button><span id="page"></span
+        ><button id="next">Next</button>
+      </div>
+    </div>
+    <div id="report" class="panel" hidden>
+      <div class="bar row">
+        <h2>Survey comparison report</h2>
+        <button class="push" onclick="window.print()">Print / PDF</button
+        ><button onclick="jsonReport()">Download JSON</button>
+      </div>
+      <div class="report">
+        <div id="details"></div>
+        <div class="tbl"><table id="compare"></table></div>
+        <p id="review"></p>
+        <label
+          >Interpretation notes<textarea
+            id="notes"
+            placeholder="Record acquisition differences, anomalies and interpretation…"
+          ></textarea>
+        </label>
+        <p id="printed"></p>
+      </div>
+    </div>
+    <footer>
+      Click a section to pick a trace. Metrics use the time gate and overlapping
+      samples. <span class="push">All processing stays in your browser.</span>
+    </footer>
+  </main>
+  <dialog id="modal">
+    <h2>Import baseline and monitor</h2>
+    <p class="dim">
+      Select two co-registered SEG-Y sections (.sgy or .segy) or two headerless
+      CSV matrices (rows are samples). Files stay local. Up to 48 MB and 2
+      million values each. Confirm trace order before interpreting results.
+    </p>
+    <label
+      >Baseline<input type="file" id="base" accept=".csv,.sgy,.segy" /></label
+    ><label
+      >Monitor<input type="file" id="mon" accept=".csv,.sgy,.segy"
+    /></label>
+    <div id="sampling">
+      <small>CSV sampling · SEG-Y uses embedded headers</small
+      ><label
+        >Sample interval (ms)<input
+          type="number"
+          id="dt"
+          value="2"
+          step="any" /></label
+      ><label
+        >First sample (ms)<input type="number" id="t0" value="0" step="any"
+      /></label>
+    </div>
+    <p id="error" role="alert"></p>
+    <div class="row">
+      <button onclick="$('modal').close()">Cancel</button
+      ><button class="primary push" id="analyze" onclick="readPair()">
+        Analyze pair
+      </button>
+    </div>
+  </dialog>
+  <dialog id="guide">
+    <h2>Working with Strata</h2>
+    <p>
+      Import matching sections. SEG-Y supports fixed sampling, big-endian
+      revision 0 or 1 and formats 1, 2, 3, 5 and 8. Verify geometry, polarity
+      and units independently.
+    </p>
+    <p>
+      Set a gate in milliseconds. Positive shifts delay the monitor. Auto-align
+      maximizes signed normalized correlation over a common interior, searching
+      up to ±10 samples. A shift trims unavailable edges. Reset restores zero
+      shift and full range.
+    </p>
+    <p>
+      NRMS is 200 × RMS of the difference divided by the sum of both RMS levels.
+      Correlation uses the normalized dot product without demeaning.
+      Predictability is its square in percent, so check polarity separately.
+      Ratio compares monitor RMS with baseline RMS.
+    </p>
+    <p>
+      Cards pool gated samples. Small charts show trace variation. Trace QC
+      flags missing energy, reversed polarity or high NRMS. Adjust the screening
+      threshold for your survey. Display gain affects only the images.
+    </p>
+    <button onclick="$('guide').close()">Close</button>
+  </dialog>
+  <script src="studio.js?v=2"></script>
+</html>

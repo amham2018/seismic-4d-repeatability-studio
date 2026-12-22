@@ -1,0 +1,37 @@
+const assert = require("node:assert/strict");
+const { csv, segy, pair } = require("./reader");
+function fixture(code) {
+  const width = code === 8 ? 1 : code === 3 ? 2 : 4;
+  const stride = 240 + width * 2,
+    buf = new ArrayBuffer(3600 + stride * 2),
+    v = new DataView(buf);
+  for (const [p, x] of [
+    [3216, 2000],
+    [3220, 2],
+    [3224, code],
+    [3500, 256],
+  ])
+    v.setUint16(p, x);
+  for (let i = 0; i < 2; i++) {
+    const p = 3600 + i * stride;
+    v.setInt32(p + 192, i + 1);
+    if (code === 1) v.setUint32(p + 240, 0xc1100000);
+    else
+      v[{ 2: "setInt32", 3: "setInt16", 5: "setFloat32", 8: "setInt8" }[code]](
+        p + 240,
+        -1,
+      );
+  }
+  return buf;
+}
+for (const c of [1, 2, 3, 5, 8]) assert.equal(segy(fixture(c)).data[0][0], -1);
+const a = segy(fixture(5)),
+  b = segy(fixture(1));
+assert.match(pair(a, b), /matched/);
+b.keys.reverse();
+assert.throws(() => pair(a, b), /headers differ/);
+assert.throws(() => segy(fixture(5).slice(0, -1)));
+assert.throws(() => csv("1,2\n3,NaN", 2, 0));
+assert.throws(() => csv("1,2\n3,4", 0, 0));
+assert.throws(() => pair(a, csv("1,2\n3,4", 1, 0)));
+console.log("Reader checks passed");
