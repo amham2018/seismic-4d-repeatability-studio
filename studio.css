@@ -488,6 +488,91 @@ dialog {
   white-space: nowrap;
 }
 @media (max-width: 1100px) {
-  header { height: auto; flex-wrap: wrap; padding-block: 10px; }
-  header .wide { display: none; }
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+  header .wide {
+    display: none;
+  }
+}
+.navigator {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  padding: 20px;
+  background: #0c1523;
+}
+.navigator > div {
+  min-width: 0;
+}
+.navigator canvas {
+  cursor: crosshair;
+  height: 215px;
+}
+#map {
+  height: 450px;
+}
+#legend {
+  height: 10px;
+  flex: 1;
+  border-radius: 2px;
+}
+#fft {
+  height: 390px;
+}
+#scope {
+  color: var(--mint);
+}
+#processing {
+  margin-top: 9px;
+}
+nav button[aria-pressed="true"] {
+  background: #163438;
+  border-radius: 6px 6px 0 0;
+}
+#slice,
+#lineNo {
+  width: 170px;
+}
+#volume .row,
+#frequency .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 950px) {
+  .navigator {
+    grid-template-columns: 1fr;
+  }
+  #map {
+    height: 300px;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  #volume,
+  #frequency {
+    display: none !important;
+  }
+}
+#saved > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#saved {
+  max-height: 35vh;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+#saved button {
+  margin-right: 10px;
+}
+header {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 62px;
+  padding-block: 10px;
 }

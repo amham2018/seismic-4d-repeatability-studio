@@ -4,8 +4,8 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v2.0.1</title>
-  <link rel="stylesheet" href="studio.css?v=2.0.1" />
+  <title>Strata · 4D Repeatability Studio v3.0.0</title>
+  <link rel="stylesheet" href="studio.css?v=3.0.0" />
   <header>
     <svg
       width="35"
@@ -16,26 +16,64 @@
       stroke-linecap="round"
     >
       <path d="M3 16v5m6-12v18m6-24v30m6-21v12m6-16v20m6-13v6" /></svg
-    ><strong>Strata</strong><button class="release" onclick="document.getElementById('updates').showModal()">v2.0.1 · What’s new</button
+    ><strong>Strata</strong
+    ><button
+      class="release"
+      onclick="document.getElementById('updates').showModal()"
+    >
+      v3.0.0 · What’s new</button
     ><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span
-    ><button class="push" onclick="$('guide').showModal()">Guide</button
-    ><button onclick="$('modal').showModal()">↑ &nbsp; Import surveys · SEG-Y / CSV</button
+    ><button class="push" onclick="projects()">Projects</button
+    ><button onclick="$('guide').showModal()">Guide</button
+    ><button onclick="$('modal').showModal()">
+      ↑ &nbsp; Import surveys · SEG-Y / CSV</button
     ><button class="primary" onclick="save()">↓ &nbsp; Export CSV</button>
   </header>
   <dialog id="updates">
-    <h2>What’s new in Strata 2</h2>
-    <p>Import paired SEG-Y or CSV sections. Sampling and trace headers are checked locally.</p>
-    <button onclick="this.closest('dialog').close();document.getElementById('modal').showModal()">Import surveys</button>
+    <h2>What’s new in Strata 3</h2>
+    <p>
+      Explore a linked survey grid, inspect time slices and compare trace
+      spectra. Map values use the full time gate unless a time slice is
+      selected.
+    </p>
+    <p>
+      Import paired SEG-Y or CSV sections. Sampling and trace headers are
+      checked locally.
+    </p>
+    <button
+      onclick="this.closest('dialog').close();document.getElementById('modal').showModal()"
+    >
+      Import surveys
+    </button>
     <p>Filter flagged traces by NRMS, polarity and missing energy.</p>
-    <button onclick="this.closest('dialog').close();show('quality')">Explore trace QC</button>
+    <button onclick="this.closest('dialog').close();show('quality')">
+      Explore trace QC
+    </button>
     <p>Compare raw and aligned results, add notes and export a report.</p>
-    <button onclick="this.closest('dialog').close();show('report')">View report</button>
+    <button onclick="this.closest('dialog').close();show('report')">
+      View report
+    </button>
     <button onclick="this.closest('dialog').close()">Close</button>
+  </dialog>
+  <dialog id="library">
+    <h2>Local projects</h2>
+    <p class="dim">
+      Saving stores both surveys, settings and notes on this browser profile.
+      Anyone with access to this profile or scripts on this origin could read
+      them. Clearing site data deletes saved projects.
+    </p>
+    <label>Project name<input id="project" maxlength="100" /></label
+    ><button id="storeProject" class="primary" onclick="saveLocal()">
+      Save new copy
+    </button>
+    <p role="status" id="message"></p>
+    <div id="saved"></div>
+    <button onclick="$('library').close()">Close</button>
   </dialog>
   <main>
     <section>
       <div>
-        <h1>4D repeatability</h1>
+        <h1>4D survey workspace</h1>
         <span id="name" class="dim"></span>
       </div>
       <span class="tag push" id="source">Synthetic demo</span
@@ -43,13 +81,108 @@
     </section>
     <div class="grid" id="cards"></div>
     <nav class="row">
-      <button data-view="sections">Sections</button
+      <button data-view="volume">Survey map</button
+      ><button data-view="sections">Sections</button
+      ><button data-view="frequency">Spectra</button
       ><button data-view="quality">Trace QC</button
       ><button data-view="report">Report</button
       ><span class="push dim" id="summary"></span>
     </nav>
     <div id="processing" class="panel"></div>
+    <div id="volume" hidden>
+      <div class="panel">
+        <div class="bar row">
+          <h2>Survey navigator</h2>
+          <select id="attribute" aria-label="Map attribute">
+            <option>NRMS (%)</option>
+            <option>Predictability (%)</option>
+            <option>Correlation</option>
+            <option>RMS ratio</option>
+            <option>Baseline slice</option>
+            <option>Monitor slice</option>
+            <option>Difference slice</option>
+          </select>
+          <label
+            >Time <input type="range" min="0" id="slice" />
+            <output id="timeRead"></output
+          ></label>
+          <label class="push"
+            >Sections
+            <select id="survey">
+              <option>Baseline</option>
+              <option>Monitor</option>
+              <option selected>Difference</option>
+            </select></label
+          >
+          <button onclick="show('sections')">Inspect line ↗</button>
+        </div>
+        <div class="navigator">
+          <div class="plan">
+            <div class="row">
+              <small id="mapLabel"></small
+              ><output class="push" id="point"></output>
+            </div>
+            <canvas id="map"></canvas>
+            <div class="row">
+              <select id="stretch" aria-label="Color range">
+                <option>Data range</option>
+                <option>Fixed scale</option></select
+              ><small id="low"></small><span id="legend"></span
+              ><small id="high"></small>
+            </div>
+          </div>
+          <div class="cuts">
+            <div>
+              <div class="row">
+                <b id="ilTitle"></b><small class="push">Time (ms) ↓</small>
+              </div>
+              <canvas id="inline"></canvas>
+            </div>
+            <div id="crossPanel">
+              <div class="row">
+                <b id="xlTitle"></b><small class="push">Time (ms) ↓</small>
+              </div>
+              <canvas id="crossline"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="row bar dim">
+          <span id="scope"></span
+          ><span class="push"
+            >Click a map or section to move the cursor. Blank cells have no
+            value.</span
+          >
+        </div>
+      </div>
+    </div>
+    <div id="frequency" class="panel" hidden>
+      <div class="row bar">
+        <h2>Amplitude spectrum</h2>
+        <label>Trace <input type="number" id="freqTrace" min="1" /></label
+        ><label><input type="checkbox" id="db" checked /> Relative dB</label
+        ><span class="push dim" id="freqInfo"></span
+        ><button id="freqSave">Export spectrum</button>
+      </div>
+      <div class="row bar">
+        Peak frequencies <span id="peaks" class="row"></span>
+      </div>
+      <canvas id="fft"></canvas>
+      <p class="bar dim">
+        Mean removed · Hann window · One-sided amplitudes · dB relative to the
+        largest amplitude across all three spectra
+      </p>
+    </div>
     <div id="sections">
+      <div class="panel bar row">
+        <select id="direction" aria-label="Direction">
+          <option>Inline</option>
+          <option>Crossline</option></select
+        ><input id="lineNo" type="range" min="0" aria-label="Line" /><output
+          id="lineLabel"
+        ></output
+        ><span id="position" class="push dim"></span
+        ><button onclick="show('frequency')">Trace spectrum ↗</button>
+      </div>
       <div class="panel">
         <div class="bar row">
           <h2>Seismic sections</h2>
@@ -178,9 +311,10 @@
   <dialog id="modal">
     <h2>Import baseline and monitor</h2>
     <p class="dim">
-      Select two co-registered SEG-Y sections (.sgy or .segy) or two headerless
-      CSV matrices (rows are samples). Files stay local. Up to 48 MB and 2
-      million values each. Confirm trace order before interpreting results.
+      Select two co-registered SEG-Y sections or small volumes (.sgy or .segy)
+      or two headerless CSV matrices (rows are samples). Files stay local. Up to
+      48 MB and 2 million values each. Confirm trace order before interpreting
+      results.
     </p>
     <label
       >Baseline<input type="file" id="base" accept=".csv,.sgy,.segy" /></label
@@ -233,5 +367,6 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="studio.js?v=2.0.1"></script>
+  <script src="workbench.js?v=3.0.0"></script>
+  <script src="studio.js?v=3.0.0"></script>
 </html>

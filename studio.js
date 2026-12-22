@@ -26,50 +26,7 @@ const time = (j) => t0 + j * dt,
   clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   fmt = (x) => +x.toFixed(5);
 function demo() {
-  keys = [];
-  sourceInfo = "Synthetic pair · 1 sample nominal delay";
-  let seed = 37,
-    rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
-  let events = Array.from({ length: 62 }, (_, i) => [
-    i * 7 + rand() * 5,
-    rand() * 1.8,
-    rand() * 6,
-  ]);
-  function make(b) {
-    return Array.from({ length: 401 }, (_, j) =>
-      Array.from({ length: 180 }, (_, i) => {
-        let x = i / 180,
-          y =
-            j -
-            15 * Math.sin(x * 5 + j * 0.007) -
-            6 * Math.cos(x * 11 + j * 0.012) -
-            (x > 0.62 ? 10 : 0) -
-            b * (1 + 0.4 * Math.sin(x * 8));
-        let v = rand() * 0.075;
-        for (let [p, a, r] of events) {
-          let u = (y - p - r * Math.sin(x * 9 + p * 0.02)) / 3.6;
-          if (Math.abs(u) < 4)
-            v +=
-              a *
-              (1 - 2 * u * u) *
-              Math.exp(-u * u) *
-              (1 -
-                b *
-                  0.58 *
-                  Math.exp(-((p - 240) ** 2 / 1100 + (x - 0.46) ** 2 / 0.024)));
-        }
-        return v;
-      }),
-    );
-  }
-  loadPair(
-    make(0),
-    make(1),
-    2,
-    1200,
-    "North Sea model   /   Inline 1240",
-    true,
-  );
+  synthetic();
 }
 function loadPair(a, b, d, t, name, demo = false) {
   zoomed = false;
@@ -99,8 +56,16 @@ function loadPair(a, b, d, t, name, demo = false) {
   $("trace").max = n;
   $("shift").value = 0;
   $("gain").value = 1;
+  geometry();
+  projectName = name;
+  if (grid.volume)
+    $("trace").value =
+      1 +
+      grid.lines[Math.floor(grid.il.length / 2)][
+        Math.floor(grid.xl.length / 2)
+      ];
   full();
-  show("sections");
+  show(grid.volume ? "volume" : "sections");
 }
 function full() {
   $("start").value = t0;
@@ -213,6 +178,9 @@ function line(c, points, color, width = 1) {
   c.stroke();
 }
 function draw() {
+  const [r, col] = current();
+  if (view === "volume") maps(r, col);
+  if (view === "frequency") frequency();
   refresh();
   $("zoom").textContent = zoomed ? "Show full section" : "Zoom to gate";
 
@@ -249,6 +217,7 @@ function draw() {
   ][p];
   if (view !== "sections") return;
   plots.forEach((el, q) => {
+    const n = indices.length;
     let [c, W, H] = context(el),
       w = W - 52,
       hgt = H - 36,
@@ -260,8 +229,8 @@ function draw() {
       data = img.data;
     for (let j = 0; j < m; j++)
       for (let i = 0; i < n; i++) {
-        let y = B[j - s]?.[i],
-          a = A[j][i],
+        let y = B[j - s]?.[indices[i]],
+          a = A[j][indices[i]],
           v = clamp(((q === 0 ? a : q === 1 ? y : y - a) * g) / peak, -1, 1),
           idx = 4 * (j * n + i);
         if (!isFinite(v)) continue;
@@ -285,14 +254,18 @@ function draw() {
     c.textAlign = "center";
     for (let i = 0; i <= Math.min(4, n - 1); i++) {
       let x = Math.round((i * (n - 1)) / Math.min(4, n - 1));
-      c.fillText(x + 1, 43 + ((x + 0.5) * w) / n, 12);
+      c.fillText(
+        grid.volume ? grid.pairs[indices[x]][1 - axis] : x + 1,
+        43 + ((x + 0.5) * w) / n,
+        12,
+      );
     }
     if (!zoomed) {
       c.fillStyle = "#09132688";
       c.fillRect(43, 23, w, (l * hgt) / m);
       c.fillRect(43, 23 + ((h + 1) * hgt) / m, w, ((m - h - 1) * hgt) / m);
     }
-    let x = 43 + ((k + 0.5) * w) / n;
+    let x = 43 + ((indices.indexOf(k) + 0.5) * w) / n;
     line(
       c,
       [
@@ -497,11 +470,7 @@ $("next").onclick = () => {
 $("notes").oninput = () => ($("printed").textContent = $("notes").value);
 for (const el of plots) {
   el.onpointermove = (e) => {
-    const i = clamp(
-      Math.floor(((e.offsetX - 43) * n) / (el.clientWidth - 52)),
-      0,
-      n - 1,
-    );
+    const i = traceAt(e);
     const top = zoomed ? l : 0,
       end = zoomed ? h : m - 1;
     const j = clamp(
@@ -566,7 +535,7 @@ function save() {
 }
 function jsonReport() {
   const report = {
-    version: 2,
+    version: 3,
     created: new Date().toISOString(),
     survey: $("name").textContent,
     sourceInfo,
@@ -614,7 +583,7 @@ function readPair() {
   $("analyze").disabled = true;
   $("analyze").textContent = "Reading…";
   try {
-    worker = new Worker("reader.js?v=2.0.1");
+    worker = new Worker("reader.js?v=3.0.0");
     worker.onerror = () =>
       fail(
         "Reader unavailable. Open the hosted studio or run a local HTTP server.",
@@ -638,8 +607,7 @@ function readPair() {
 plots.forEach(
   (el) =>
     (el.onclick = (e) => {
-      $("trace").value =
-        1 + Math.floor(((e.offsetX - 43) * n) / (el.clientWidth - 52));
+      $("trace").value = 1 + traceAt(e);
       update();
     }),
 );
@@ -648,4 +616,5 @@ $("gain").oninput = draw;
 $("palette").onchange = draw;
 window.onresize = draw;
 $("processing").append($("controls"));
+initialize();
 demo();
