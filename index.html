@@ -4,16 +4,16 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v4.2.1</title>
-  <link rel="stylesheet" href="studio.css?v=4.2.1" />
-  <link rel="stylesheet" href="desktop.css?v=4.2.1" />
-<link rel="stylesheet" href="lab.css?v=4.2.1" />
+  <title>Strata · 4D Repeatability Studio v4.2.2</title>
+  <link rel="stylesheet" href="studio.css?v=4.2.2" />
+  <link rel="stylesheet" href="desktop.css?v=4.2.2" />
+<link rel="stylesheet" href="lab.css?v=4.2.2" />
 <header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v4.2.1 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v4.2.2 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
@@ -216,7 +216,7 @@
       <div id="preview" hidden>
         <div id="previewLabel"></div>
         <div class="responses">
-          <div>Matching wavelet · lag (ms)<canvas id="wavePreview"></canvas></div>
+          <div>Operator wavelet · time (ms) · dots = FIR samples<canvas id="wavePreview"></canvas></div>
           <div><span style="color:#51dfbf">XCOR</span> / <span style="color:#ffb56a">Monitor autocorrelation</span> · lag (ms)<canvas id="corrPreview"></canvas></div>
           <div>Amplitude · gain<canvas id="previewAmp"></canvas></div>
           <div>Phase · degrees<canvas id="previewPhase"></canvas></div>
@@ -272,14 +272,12 @@
             <small id="fitInfo"></small
             ><button class="push" onclick="exportFilter()">Operator CSV</button>
           </div>
+          <div style="background:#132333;color:#dae8f5;padding:12px">Operator wavelet · time (ms) · sinc interpolation · dots = FIR samples<canvas id="impulse"></canvas></div>
           <div class="responses">
             <div>Amplitude · gain<canvas id="ampPlot"></canvas></div>
             <div>Phase · degrees<canvas id="phasePlot"></canvas></div>
           </div>
-          <details ontoggle="if(this.open)draw()">
-            <summary>Impulse response · lag (ms)</summary>
-            <canvas id="impulse"></canvas>
-          </details>
+
         </div>
       </div>
     </div>
@@ -512,9 +510,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=4.2.1"></script>
-  <script src="window-ui.js?v=4.2.1"></script>
-  <script src="workbench.js?v=4.2.1"></script>
-  <script src="interpret.js?v=4.2.1"></script><script src="desktop.js?v=4.2.1"></script><script src="science.js?v=4.2.1"></script><script src="lab.js?v=4.2.1"></script><script src="studio.js?v=4.2.1"></script>
+  <script src="windowing.js?v=4.2.2"></script>
+  <script src="window-ui.js?v=4.2.2"></script>
+  <script src="workbench.js?v=4.2.2"></script>
+  <script src="interpret.js?v=4.2.2"></script><script src="desktop.js?v=4.2.2"></script><script src="science.js?v=4.2.2"></script><script src="lab.js?v=4.2.2"></script><script src="studio.js?v=4.2.2"></script>
 </html>
 

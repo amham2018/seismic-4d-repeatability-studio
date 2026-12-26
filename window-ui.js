@@ -267,31 +267,7 @@ function drawWindows(r, c) {
       winResult.config.phase +
       " · peak |coefficient| " +
       Math.max(...v.map(Math.abs)).toPrecision(5);
-    const [ctx, W, H] = context($("impulse")),
-      scale = Math.max(...v.map(Math.abs)) || 1;
-    line(
-      ctx,
-      [
-        [15, 80],
-        [W - 15, 80],
-      ],
-      "#778598",
-    );
-    ctx.textAlign = "center";
-    v.forEach((a, p) => {
-      const x = 15 + ((W - 30) * (p + 0.5)) / v.length;
-      line(
-        ctx,
-        [
-          [x, 80],
-          [x, 80 - (67 * a) / scale],
-        ],
-        a >= 0 ? colors[0] : colors[1],
-        Math.min(12, (W / v.length) * 0.4),
-      );
-      if (p % Math.max(1, Math.ceil((v.length * 50) / W)) === 0)
-        ctx.fillText(fmt((p - half) * dt), x, H - 15);
-    });
+    drawWavelet("impulse",v);
   }
 }
 function exportFilter() {
@@ -575,8 +551,10 @@ function matchPlots(op,index){
       $("matchRead").textContent=num(f)+" Hz   ·   Gain "+num(g)+"   ·   Phase "+num(p)+"°";
     };
   }
-  for(const id of ["wavePreview","corrPreview"]){
-    const wave=id==="wavePreview", [c,w,H]=context($(id)),scale=wave?Math.max(...v.map(Math.abs))||1:1;
+  drawWavelet("wavePreview",v);
+  {
+    const id="corrPreview";
+    const [c,w,H]=context($(id)),scale=1;
     const x=i=>42+(w-59)*(i+.5)/v.length,y=a=>12+(H-40)*(1-a/scale)/2;
     c.textAlign="right";
     for(const z of [-scale,0,scale]){
@@ -586,9 +564,8 @@ function matchPlots(op,index){
     c.textAlign="center";
     v.forEach((a,i)=>{
       if((i-r)%Math.max(1,Math.ceil(48*v.length/(w-59)))===0)c.fillText(fmt((i-r)*dt),x(i),H-9);
-      if(wave)line(c,[[x(i),y(0)],[x(i),y(a)]],a>=0?colors[0]:colors[1],Math.min(9,w/v.length*.42));
     });
-    if(!wave)[op.ac,op.xc].forEach((values,q)=>{
+    [op.ac,op.xc].forEach((values,q)=>{
       line(c,values.map((z,i)=>[x(i),y(z)]),colors[1-q],2);
       values.forEach((z,i)=>{c.fillStyle=colors[1-q];c.fillRect(x(i)-2,y(z)-2,4,4)});
     });
@@ -599,4 +576,55 @@ function matchPlots(op,index){
   }
   $("matchQC").innerHTML="<table><tr><th>Window</th><th>NRMS % before → after</th><th>Correlation before → after</th></tr>"+
     winResult.results.map(({pooled:[a,b]},i)=>"<tr><td>W"+(i+1)+(index===i?" · calculation":" · comparison")+"</td><td>"+num(a[0])+" → "+num(b[0])+"</td><td>"+num(a[2])+" → "+num(b[2])+"</td></tr>").join("")+"</table>";
+}
+// Zero-extended sinc reconstruction for display only.
+function waveletAt(taps,t){
+  let value=0;
+  for(let j=0;j<taps.length;j++){
+    const a=Math.PI*(t-j);
+    value+=taps[j]*(a===0?1:Math.sin(a)/a);
+  }
+  return value;
+}
+function drawWavelet(id,v){
+  const el=$(id),[c,w,H]=context(el),r=(v.length-1)/2;
+  const span=Math.max(2,r+1),left=54,W=w-left-22,mid=(H-23)/2;
+  const x=t=>left+W*(t+span)/(2*span);
+  const count=Math.max(256,Math.ceil(W*2));
+  const curve=Array.from({length:count+1},(_,i)=>{
+    const t=span*(2*i/count-1);
+    return [x(t),waveletAt(v,r+t)];
+  });
+  const peak=Math.max(...curve.map(p=>Math.abs(p[1])),...v.map(Math.abs))||1;
+  const y=a=>mid-(mid-12)*a/peak;
+  c.textAlign="right";
+  for(const a of [-peak,0,peak]){
+    line(c,[[left,y(a)],[left+W,y(a)]],a?"#33495f":"#92adc2");
+    c.fillText(+a.toPrecision(4),left-6,y(a)+4,45);
+  }
+  c.textAlign="center";
+  const step=Math.max(1,Math.ceil(2*span*54/W));
+  for(let t=0;t<=span;t+=step)for(const u of t?[-t,t]:[0]){
+    line(c,[[x(u),5],[x(u),2*mid-3]],u?"#263d53":"#8ea9bf");
+    c.fillText(fmt(u*dt),x(u),H-7,42);
+  }
+  for(const pos of [true,false]){
+    c.save();c.beginPath();c.rect(left,pos?0:mid,W,mid);c.clip();
+    c.beginPath();c.moveTo(left,mid);
+    for(const [px,a] of curve)c.lineTo(px,y(a));
+    c.lineTo(left+W,mid);c.closePath();
+    c.fillStyle=pos?"#29c9b5":"#ff9956";c.fill();
+    c.strokeStyle=pos?"#8fffe4":"#ffcf98";c.lineWidth=2;
+    c.beginPath();for(const [px,a] of curve)c.lineTo(px,y(a));c.stroke();c.restore();
+  }
+  v.forEach((a,j)=>{
+    c.beginPath();c.arc(x(j-r),y(a),2.7,0,2*Math.PI);
+    c.fillStyle="#102032";c.fill();c.strokeStyle="#effaff";c.lineWidth=1;c.stroke();
+  });
+  el.onpointermove=e=>{
+    const t=clamp(((e.offsetX-left)/W*2-1)*span,-span,span);
+    const msg="Time "+(t*dt).toFixed(2)+" ms   ·   Interpolated amplitude "+waveletAt(v,r+t).toPrecision(5);
+    if(id==="wavePreview")$("matchRead").textContent=msg;
+    else el.title=msg;
+  };
 }
