@@ -1,3 +1,54 @@
+function synth(sections,opt){
+ const {dz,hz,dx}=opt, dt=sections[0].d,n=sections[0].data[0].length;
+ check(dz>0 && dz<=10000 && hz>0 && hz*dt<=250 && dx>=0 && dx<=10000,"Use positive depth spacing and frequency, at least four samples per cycle and valid trace spacing.");
+ let duration=Infinity;
+ for(const {data} of sections)for(let i=0;i<n;i++){
+   let t=0;
+   for(const row of data){
+     check(row[i]>=100 && row[i]<=20000,"Vp must be 100–20,000 m/s.");
+     t+=2000*dz/row[i];
+   }
+   duration=Math.min(duration,t);
+ }
+ const m=Math.floor(duration/dt)+1;
+ size(n,m);
+ const radius=Math.ceil(1500/(hz*dt));
+ check(radius*n*sections[0].data.length<80000000,"Reduce grid size or increase sample interval or frequency.");
+ for(const s of sections){
+   const v=s.data,out=Array.from({length:m},()=>new Float64Array(n));
+   for(let i=0;i<n;i++){
+     let t=0;
+     for(let j=1;j<v.length;j++){
+       const a=v[j-1][i],b=v[j][i];
+       t+=2000*dz/a/dt;
+       if(t>m+radius)break;
+       if(a===b)continue;
+       const r=(b-a)/(a+b);
+       for(let k=Math.max(0,Math.ceil(t-radius));k<=Math.min(m-1,t+radius);k++){
+         const q=(Math.PI*hz*dt*(k-t)/1000)**2;
+         out[k][i]+=r*(1-2*q)*Math.exp(-q);
+       }
+     }
+   }
+   const z=new Int32Array(n),end=Float64Array.from(v[0],a=>2000*dz/a);
+   if(dx>0)for(let k=0;k<m;k++){
+     const row=out[k],src=row.slice();
+     for(let i=0;i<n;i++){
+       while(end[i]<k*dt && z[i]<v.length-1)end[i]+=2000*dz/v[++z[i]][i];
+       const sigma=v[z[i]][i]/(4*hz*dx);
+       check(sigma<=16,"Lateral kernel too wide. Increase spacing or frequency.");
+       let w=0,sum=0;
+       for(let l=Math.max(0,i-Math.ceil(3*sigma));l<=Math.min(n-1,i+Math.ceil(3*sigma));l++){
+         const g=Math.exp(-0.5*((l-i)/sigma)**2);
+         w+=g;sum+=g*src[l];
+       }
+       row[i]=sum/w;
+     }
+   }
+   s.data=out;
+   s.format='Vp '+dz+' m · '+hz+' Hz · '+(dx?'Gaussian dx '+dx+' m':'1D');
+ }
+}
 // Each parsed section is sample-major, matching the display and QC loops.
 function check(ok, message) {
   if (!ok) throw Error(message);
@@ -112,7 +163,7 @@ function pair(a, b) {
     : "Paired by position · verify trace order";
 }
 if (typeof self !== "undefined")
-  self.onmessage = async ({ data: { files, d, t } }) => {
+  self.onmessage = async ({ data: { files, d, t,opt } }) => {
     try {
       const sections = [];
       for (const file of files) {
@@ -129,12 +180,13 @@ if (typeof self !== "undefined")
       }
       const [a, b] = sections,
         mode = pair(a, b);
+      if(opt)synth(sections,opt);
       self.postMessage(
-        { a, b, mode },
+        { a, b, mode:opt?a.format:mode },
         sections.flatMap((x) => x.data.map((row) => row.buffer)),
       );
     } catch (e) {
       self.postMessage({ error: e.message });
     }
   };
-if (typeof module !== "undefined") module.exports = { csv, segy, pair };
+if (typeof module !== "undefined") module.exports = { csv, segy, pair, synth };

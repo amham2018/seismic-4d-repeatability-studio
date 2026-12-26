@@ -35,3 +35,18 @@ assert.throws(() => csv("1,2\n3,NaN", 2, 0));
 assert.throws(() => csv("1,2\n3,4", 0, 0));
 assert.throws(() => pair(a, csv("1,2\n3,4", 1, 0)));
 console.log("Reader checks passed");
+
+const {synth}=require("./reader");
+const model=()=>csv("2000,2000,2000\n".repeat(40)+"3000,3000,3000\n".repeat(40),2,0);
+for (const dx of [0,10]){
+  const set=[model(),model()];
+  synth(set,{dz:5,hz:30,dx});
+  assert.deepEqual(set[0].data,set[1].data);
+  assert(Math.abs(set[0].data[100][1]-.2)<1e-8);
+}
+const model2=model();
+for (const row of model2.data) row[1]=2000;
+synth([model2,model()],{dz:5,hz:30,dx:10});
+assert(model2.data[100][1]>0 && model2.data[100][1]<.2);
+assert.throws(()=>synth([model(),model()],{dz:5,hz:200,dx:0}));
+console.log("Synthetic tests passed");

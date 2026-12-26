@@ -4,8 +4,8 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v3.2.0</title>
-  <link rel="stylesheet" href="studio.css?v=3.2.0" />
+  <title>Strata · 4D Repeatability Studio v3.3.0</title>
+  <link rel="stylesheet" href="studio.css?v=3.3.0" />
   <header>
     <svg
       width="35"
@@ -21,18 +21,18 @@
       class="release"
       onclick="document.getElementById('updates').showModal()"
     >
-      v3.2.0 · What’s new</button
+      v3.3.0 · What’s new</button
     ><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span
     ><button class="push" onclick="projects()">Projects</button
     ><button onclick="$('guide').showModal()">Guide</button
     ><button onclick="$('modal').showModal()">
-      ↑ &nbsp; Import surveys · SEG-Y / CSV</button
+      ↑ &nbsp; Import surveys · SEG-Y / CSV / Vp</button
     ><button class="primary" onclick="save()">↓ &nbsp; Export CSV</button>
   </header>
   <dialog id="updates">
-    <h2>What’s new in Strata 3.2</h2>
+    <h2>What’s new in Strata 3.3</h2>
     <p>
-      Use Set windows to define your intervals. Open 1D matching operator to
+      In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Export picks before switching datasets. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
       Pick a map bin and choose Inspect section to review the original surveys.
     </p>
@@ -73,7 +73,7 @@
   <main>
     <section>
       <div>
-        <h1>4D survey workspace</h1>
+        <h1>4D interpretation workspace</h1>
         <span id="name" class="dim"></span>
       </div>
       <span class="tag push" id="source">Synthetic demo</span
@@ -304,7 +304,19 @@
           </select>
           <div class="row dim">− <span class="scale"></span> +</div>
         </div>
-        <div class="plots">
+        <div id="tools" class="row">
+  <select id="focusPane" aria-label="Section layout" onchange="layoutSections()">
+    <option>Linked sections</option><option>Baseline only</option><option>Monitor only</option><option>Difference only</option>
+  </select>
+  <button id="pencil" aria-pressed="false" onclick="togglePick()">Pick horizon</button>
+  <select id="snapMode" aria-label="Pick snapping"><option>Nearest sample</option><option>Peak ±4 samples</option><option>Trough ±4 samples</option></select>
+  <button id="undoPick" onclick="reversePick()" disabled>Undo</button>
+  <button id="pickOut" onclick="exportPicks()" disabled>Picks CSV</button>
+  <button onclick="focusSections()" id="expand">Focus mode</button>
+  <small id="countPicks">0 picks · session only</small>
+</div>
+<div id="probe">Move over a section to inspect trace, time and amplitudes.</div>
+<div class="plots">
           <div>
             <div class="row"><i></i>Baseline<small>Reference</small></div>
             <canvas></canvas>
@@ -421,7 +433,12 @@
     ><label
       >Monitor<input type="file" id="mon" accept=".csv,.sgy,.segy"
     /></label>
-    <div id="sampling">
+<label>Input<select id="engine" onchange="document.getElementById('params').hidden=!this.selectedIndex;document.getElementById('dxrow').style.display=this.selectedIndex===2?'':'none'"><option>Seismic amplitudes</option><option>Vp CSV · 1D convolution</option><option>Vp CSV · Adaptive Gaussian PSF</option></select></label>
+<section hidden id="params"><p>Depth rows in m/s, constant density. Zero-phase Ricker, vertical two-way time cropped to shared coverage. Gaussian approximation uses local quarter-wavelength lateral σ. No migration or ray tracing.</p>
+<label>Depth step (m)<input id="dz" type="number" value="5"></label>
+<label>Frequency (Hz)<input id="hz" type="number" value="30"></label>
+<label id="dxrow">Trace spacing (m)<input id="dx" type="number" value="10"></label></section>
+<div id="sampling">
       <small>CSV sampling · SEG-Y uses embedded headers</small
       ><label
         >Sample interval (ms)<input
@@ -467,8 +484,8 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=3.2.0"></script>
-  <script src="window-ui.js?v=3.2.0"></script>
-  <script src="workbench.js?v=3.2.0"></script>
-  <script src="studio.js?v=3.2.0"></script>
+  <script src="windowing.js?v=3.3.0"></script>
+  <script src="window-ui.js?v=3.3.0"></script>
+  <script src="workbench.js?v=3.3.0"></script>
+  <script src="interpret.js?v=3.3.0"></script><script src="studio.js?v=3.3.0"></script>
 </html>

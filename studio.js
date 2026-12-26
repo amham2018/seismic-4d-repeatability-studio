@@ -33,6 +33,7 @@ function loadPair(a, b, d, t, name, demo = false) {
   $("notes").value = "";
   $("printed").textContent = "";
   $("only").checked = false;
+  clearInterpretation();
   A = a;
   B = b;
   n = A[0].length;
@@ -221,6 +222,7 @@ function draw() {
   if (view !== "sections") return;
   plots.forEach((el, q) => {
     const n = indices.length;
+    if(el.parentElement.hidden)return;
     let [c, W, H] = context(el),
       w = W - 52,
       hgt = H - 36,
@@ -287,6 +289,7 @@ function draw() {
       colors[0],
       1.4,
     );
+    overlayPicks(c,w,hgt,top,bottom);
   });
   let [c, w, H] = context($("curve"));
   for (let i = 0; i <= 6; i++) {
@@ -344,6 +347,11 @@ function issue(a) {
   return a[0] > threshold ? "High NRMS" : "";
 }
 function show(id) {
+  if(id!=="sections"){
+    $("sections").classList.remove("expanded");
+    $("expand").textContent="Focus mode";
+    togglePick(false);
+  }
   view = id;
   for (const b of document.querySelectorAll("nav button")) {
     const active = b.dataset.view === id;
@@ -589,7 +597,7 @@ function readPair() {
   $("analyze").disabled = true;
   $("analyze").textContent = "Reading…";
   try {
-    worker = new Worker("reader.js?v=3.2.0");
+    worker = new Worker("reader.js?v=3.3.0");
     worker.onerror = () =>
       fail(
         "Reader unavailable. Open the hosted studio or run a local HTTP server.",
@@ -604,7 +612,10 @@ function readPair() {
       $("source").textContent = mode;
       $("modal").close();
     };
-    worker.postMessage({ files, d: +$("dt").value, t: +$("t0").value });
+    const e=$("engine").selectedIndex;
+    if(e && !/\.csv$/i.test(files[0].name))return fail("Select two velocity CSV files.");
+    if(e===2 && !(+$("dx").value>0))return fail("Enter positive trace spacing.");
+    worker.postMessage({ opt:e?{dz:+$("dz").value,hz:+$("hz").value,dx:e===2?+$("dx").value:0}:null, files, d: +$("dt").value, t: +$("t0").value });
   } catch (e) {
     fail("Open the hosted studio or run a local HTTP server to import files.");
   }
@@ -613,6 +624,7 @@ function readPair() {
 plots.forEach(
   (el) =>
     (el.onclick = (e) => {
+      if (recordPick(e,el) === false) return;
       $("trace").value = 1 + traceAt(e);
       update();
     }),
@@ -622,5 +634,6 @@ $("gain").oninput = draw;
 $("palette").onchange = draw;
 window.onresize = draw;
 $("processing").append($("controls"));
+initInterpretation();
 initialize();
 demo();

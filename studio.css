@@ -691,3 +691,30 @@ dialog.setup {
     grid-template-columns: 1fr;
   }
 }
+
+/* Interpretation workspace */
+body {font-family:Inter,"Segoe UI",system-ui,sans-serif;--line:#29394a}
+header {background:linear-gradient(110deg,#112637,#101721 55%);height:auto;min-height:60px;flex-wrap:wrap;padding:10px 3%}
+main {width:94%;max-width:1900px}
+button,select,input {border-radius:5px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint)}
+#tools {padding:10px 15px;flex-wrap:wrap;background:#101b27;border-block:1px solid var(--line);gap:8px}
+#tools :is(button,select){font-size:13px;padding:7px 10px}
+#pencil[aria-pressed=true]{color:#ffcf52;border-color:currentColor}
+#tools button:disabled {opacity:.5;cursor:default}
+#probe {padding:10px 16px;font:13px ui-monospace,monospace;color:#79e9d4;background:#09131d;white-space:pre-wrap}
+.plots.single{grid-template-columns:minmax(0,1fr)}
+.plots>div{position:relative;min-width:0}
+.tracking::before,.tracking::after{content:"";pointer-events:none;position:absolute;z-index:1;background:#ffc745;box-shadow:0 0 1px 1px #04132199}
+.tracking::before{left:43px;right:9px;top:var(--cy);height:1px}
+.tracking::after{left:var(--cx);bottom:13px;height:calc(clamp(330px,43vh,610px) - 36px);width:1px}
+#sections.expanded:not([hidden]){position:fixed;inset:0;z-index:10;padding:12px;background:#0b1017;overflow:auto}
+.expanded .plots canvas{height:65vh}
+.expanded .tracking::after{height:calc(65vh - 36px)}
+#sections .bar{flex-wrap:wrap}
+#modal{max-height:92vh;overflow:auto}
+#params[hidden]{display:none}
+#params:not([hidden]){display:block}
+#params p{color:#c2d1df;font-size:13px}
+#engine{max-width:100%}
+@media(max-width:750px){#tools{gap:5px}#probe{font-size:11px}}
