@@ -69,6 +69,8 @@ function loadPair(a, b, d, t, name, model = null, surfaces = null, audit = null)
   $("sigSpan").value=128;
   $("lagRadius").value="4";$("minPeak").value="0.7";
   $("sliceDepth").value="50";
+  $("timeDepth").value=time(Math.floor(m/2));
+  station.reset();
   resetLab();
   resetWindows();
   if(surfaces)configureModelWindows(surfaces,model.kind==="gas");
@@ -383,6 +385,7 @@ function show(id) {
     togglePick(false);
   }
   if(view!==id) document.querySelector("main").scrollTop=0;
+  station.stop();
   view = id;
   for (const b of document.querySelectorAll("nav button")) {
     const active = b.dataset.view === id;
@@ -703,6 +706,7 @@ $("palette").onchange = draw;
 window.onresize = draw;
 $("processing").prepend($("controls"));
 setupDesktop();
+station.init();
 setupDelivery();
 initLab();
 initInterpretation();

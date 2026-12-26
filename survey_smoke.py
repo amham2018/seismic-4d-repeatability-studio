@@ -33,6 +33,11 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
         t.wait_for_function("document.getElementById('scanFenceName').textContent.includes('bins')")
     t.click('#surveyLaunch')
     ready()
+    assert t.evaluate("document.getElementById('scanVintage').selectedIndex===3")
+    section=t.locator('#scanSection').bounding_box()
+    for pane in [0,1,2]:
+        t.mouse.click(section['x']+55+(pane+.37)*(section['width']-78)/3,section['y']+70)
+        assert '4135' in t.inner_text('#scanBin')
     t.screenshot(path='/tmp/survey-demo.png')
     t.click('#scanFiles')
     for id in ['base','mon']:

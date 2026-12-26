@@ -2,6 +2,19 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## Linked interpretation workstation · v7.0.0
+
+[Open the braided-channel example](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=gas-braid&v=7.0.0). Open **4D analysis** and select an interval, processing stage and map attribute. The four-view layout links three selectable seismic panels to the map. The project explorer lists available analysis intervals, horizon visibility and bookmarks.
+
+- Use the section menus or drag a survey object from the explorer. Choose curtain, blend or flicker to compare registered vintages. The sliders set curtain location or monitor weight. Gain and difference amplification affect the display only.
+- Change direction with Inline / Crossline. Page Up and Page Down step through lines. Left and right arrows step through traces outside form fields. Click a section to set the active trace and time. Wheel zooms vertically, drag pans vertically and double-click fits the full section. Drag the divider to resize columns.
+- **Fit interval** includes both gate edges across the current line. Cyan dashes show analysis boundaries. Horizon colours follow the picker. Orange follows the active slice. A fixed time slice uses the selected TWT across all valid traces, while an interval slice follows local gate bounds.
+- **Trace diagnostics** restores waveform, correlation and distribution tools. Drag a rectangle on the map to restrict descriptive statistics and anomaly screening. Use **Clear ROI** in Distribution to reset.
+- **Anomalies** starts at the 90th percentile of absolute finite map values in scope. Adjust threshold, minimum size and sign. Inspect a peak or export the full bin list. **PNG** captures the seismic comparison. Use **Projects** to save the layout and bookmarks on this device.
+- **Survey scan** previews three aligned sections with a common display scale of three baseline RMS amplitudes and caches the three most recent sections in this session. Scan products remain raw, without shift or FIR.
+
+The web edition uses the existing local project store. Detailed editing remains block-based. Native desktop streaming, GPU volume rendering and multi-monitor-vintage processing remain future milestones.
+
 ## Survey scan · v6.1.0
 
 Open **4D analysis → Survey scan** on a synthetic demo, or choose two local amplitude SEG-Y files in **Import pair → Scan all traces**. Set a common one-based inclusive sample gate. The scan reads all traces in bounded batches, ignoring the import trace range. It uses the raw monitor without a shift or matching filter.

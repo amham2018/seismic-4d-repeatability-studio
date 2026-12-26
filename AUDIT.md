@@ -1,10 +1,18 @@
-# Strata 6.1 | 4D workstation audit
+# Strata 7.0 | 4D workstation audit
 
 ## Release decision
 
 Use this build for local, paired post-stack time-domain analysis, controlled synthetic exercises and independent QC of selected seismic blocks. Field acceptance is pending. No client seismic volumes, acquisition reports, coordinate reference definitions, processing histories or independently interpreted reference surfaces were supplied.
 
 The audit covers the path from paired import to attribute and seismic export. It does not certify a processing sequence, field repeatability target or reservoir interpretation.
+
+## Linked interpretation · 7.0
+
+The comparison views read the same baseline, bulk-shifted monitor and optional FIR as the active window. Unsupported monitor samples and excluded traces are blank. The difference display has an independent gain multiplier. A fixed TWT slice samples the nearest recorded sample at the selected time independent of the gate. Interval metrics remain gated. The shared-scale survey preview uses raw amplitudes, while single survey previews use their own RMS scales.
+
+Connected components use four-neighbour adjacency in the ordered bin grid, with equal sign and inclusive magnitude threshold. Zero and nonfinite values are excluded. Only the first 200 regions are listed, while the CSV contains all qualifying bins. Counts describe ordinal bins, not physical area or pore volume. No fault or spatial-gap barriers are inferred. On an unindexed section the grouping uses adjacent trace records. Verify navigation before using these results.
+
+Run `node --test *.test.js` and serve the project locally on port 8091. Run `station_smoke.py`, `smoke.py`, `picker_smoke.py`, `delivery_smoke.py` and `survey_smoke.py` with Python, Playwright and Chromium. The new checks compare a TWT slice to sample subtraction, visit a region peak, export CSV and PNG, round-trip the saved layout and verify linked positions in all three raw preview panes. Project data is local to the current browser. Archive exported deliverables independently.
 
 ## Survey screening · 6.1
 

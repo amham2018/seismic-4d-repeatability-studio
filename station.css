@@ -1,0 +1,46 @@
+#stationBar,#stationFoot{display:flex;align-items:center;gap:5px;padding:5px 7px;background:var(--raised,#dce7ef);border:1px solid var(--edge,#9cb2c5)}
+#stationBar label{display:flex;align-items:center;gap:3px;font-size:12px;color:inherit}
+#stationBar input{margin:0}
+#stationFoot{justify-content:space-between;flex-wrap:wrap;font-size:11px}
+#wsProbe{font:11px monospace}
+#station{display:grid;grid-template-columns:var(--split,50%) minmax(0,1fr);gap:3px;padding:3px 6px 3px 3px;background:#395268;position:relative}
+#station[data-layout=one]{grid-template-columns:100%}
+#station .viewport{height:max(252px,calc((100dvh - 352px)/2));position:relative}
+#station:not([data-layout=quad]) .viewport{height:max(390px,calc(100dvh - 350px))}
+#station .mapFrame,#station .wsPlot{flex:1;min-height:0;position:relative}
+#station canvas{position:absolute;inset:0;height:100%;width:100%;touch-action:none;cursor:crosshair}
+#station .vhead{flex-wrap:nowrap;padding:3px 7px;min-height:29px;gap:5px}
+#station .vhead span,#station .vhead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#station .vhead input{width:78px}
+#station .vfoot{min-height:20px;padding:3px 8px}
+#station #legend{padding-bottom:4px}
+#station .plan{grid-column:2;grid-row:2}
+#wsDivider{position:absolute;top:0;bottom:0;width:6px;left:calc(var(--split,50%) - 2px);cursor:col-resize;touch-action:none}
+#wsDivider:hover{background:#5cb1ec}
+#labBody:has(#station:not([hidden])) .labGrid{grid-template-columns:1fr}
+#labBody:has(#station:not([hidden])) :is(.diagnostics,.fence){display:none}
+#wsGroups{width:min(780px,94vw)}
+#wsGroups input{width:95px}
+#wsList{max-height:45vh;overflow:auto;margin:10px 0}
+#wsList table{width:100%;border-collapse:collapse}
+#wsList :is(th,td){text-align:right;padding:5px;border-bottom:1px solid var(--edge,#879dae)}
+#wsList th{position:sticky;top:0;background:var(--surface,#f1f5fa)}
+#tree .wsObjects button{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#tree .wsObjects button[aria-pressed=true]{background:var(--highlight,#cfe4ff)}
+#tree [draggable=true]{cursor:grab}
+#station .wsTarget{outline:2px solid #5ad5fa;outline-offset:-2px}
+#labBody #stationBar :is(button,select){font-size:12px;padding:3px 5px}
+@media(min-width:1000px){
+body:has(#lab:not([hidden])) .projectStrip{display:none}
+#labBody>.bench{padding:4px 7px;gap:6px}
+#labBody>.bench label{gap:1px}
+#labBody>.bench select{max-width:170px}
+}
+@media(max-width:960px){
+#station{grid-template-columns:minmax(0,1fr);padding:3px}
+#station .plan{grid-area:auto}
+#wsDivider{display:none}
+#station .viewport{height:320px}
+#station .vhead select{max-width:120px}
+}
+#lab #legend{flex:none;height:18px}

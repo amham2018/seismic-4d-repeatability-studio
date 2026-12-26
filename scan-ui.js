@@ -13,6 +13,7 @@ function createSurveyNavigator(){
   for(const [id,source] of [["scanRadius","lagRadius"],["scanCut","minPeak"]])
     for(const opt of $(source).options)$(id).add(new Option(opt.text,opt.value));
   let files,settings,scan,job,preview,profile,frame,selection,focus,drag,scale,sourceName;
+  const recent=new Map();
   const attr=()=>$("scanAttribute").value;
   const cell=(x,y)=>scan.grid.index?.[y*scan.grid.width+x]??x;
   const identify=i=>scan.grid.index?"IL "+scan.il[i]+" / XL "+scan.xl[i]:"Trace "+(i+1);
@@ -39,7 +40,7 @@ function createSurveyNavigator(){
   }
   modal.onclose=()=>{cancel();haltPreview();drag=null};
   $("scanClear").onclick=()=>{
-    cancel();haltPreview();files=scan=scale=selection=frame=focus=null;
+    recent.clear();cancel();haltPreview();files=scan=scale=selection=frame=focus=null;
     $("scanBody").hidden=true;$("scanSource").textContent="";
     for(const id of ["scanMap","scanSection"])$(id).width=1;
     modal.close();
@@ -88,7 +89,7 @@ function createSurveyNavigator(){
     worker.postMessage({files,settings:{...settings,attribute:attr()},ids});
   }
   function run(){
-    haltPreview();scan=null;$("scanBody").hidden=true;
+    recent.clear();haltPreview();scan=null;$("scanBody").hidden=true;
     settings={start:$("scanStart").valueAsNumber,end:$("scanEnd").valueAsNumber,
       radius:+$("scanRadius").value,cut:+$("scanCut").value};
     $("scanProgress").value=0;status("Checking SEG-Y headers…");
@@ -119,12 +120,12 @@ function createSurveyNavigator(){
     }else{
       $("modal").showModal();return;
     }
-    files=inputs;
+    recent.clear();files=inputs;
     sourceName=fromImport?files.map(f=>f.name).join(" / "):"Synthetic · "+projectName;
     $("scanSource").textContent=sourceName;
     $("scanRadius").value=$("lagRadius").value;$("scanCut").value=$("minPeak").value;
     $("scanStart").value=first;$("scanEnd").value="";
-    $("scanAttribute").value="nrms";$("scanVintage").selectedIndex=0;
+    $("scanAttribute").value="nrms";$("scanVintage").selectedIndex=3;
     scan=null;$("scanBody").hidden=true;modal.showModal();$("scanGo").disabled=true;status("Reading headers…");
     try{
       const v=new DataView(await files[0].slice(0,3600).arrayBuffer());
@@ -260,6 +261,12 @@ function createSurveyNavigator(){
     const offset=clamp((cross?focus.y-b.y0:focus.x-b.x0)-Math.floor(width/2),0,span-width);
     const ids=Array.from({length:width},(_,j)=>cell(b.x0+(cross?0:offset+j),b.y0+(cross?offset+j:0)));
     const sorted=ids.slice().sort((a,b)=>a-b);
+    const key=ids.join(",");
+    const label=identify(ids[0])+" → "+identify(ids.at(-1))+" · "+width+" bins";
+    if(recent.has(key)){
+      profile=recent.get(key);recent.delete(key);recent.set(key,profile);
+      $("scanFenceName").textContent=label;drawSection();return;
+    }
     $("scanFenceName").textContent="Reading section…";
     const task=preview=new Worker("survey-scan.js?v="+releaseVersion);
     task.onmessage=({data})=>{
@@ -269,7 +276,9 @@ function createSurveyNavigator(){
       const block=data.block;
       const order=ids.map(i=>sorted.indexOf(i));
       profile={block,order,ids};
-      $("scanFenceName").textContent=identify(ids[0])+" → "+identify(ids.at(-1))+" · "+width+" bins";
+      if(recent.size>=3)recent.delete(recent.keys().next().value);
+      recent.set(key,profile);
+      $("scanFenceName").textContent=label;
       drawSection();
     };
     task.onerror=()=>{$("scanFenceName").textContent="Section unavailable";haltPreview()};
@@ -281,32 +290,44 @@ function createSurveyNavigator(){
     const [c,w,hgt]=context(section),tmp=document.createElement("canvas");
     tmp.width=ids.length;tmp.height=scan.count;
     const ctx=tmp.getContext("2d"),img=ctx.createImageData(ids.length,scan.count);
-    const sample=(j,i)=>mode===1?block.a[j][i]:mode===2?block.b[j][i]:block.b[j][i]-block.a[j][i];
+    const modes=mode===3?[1,2,0]:[mode],width=(w-78)/modes.length,top=mode===3?23:4;
+    const sample=(j,i,q)=>q===1?block.a[j][i]:q===2?block.b[j][i]:block.b[j][i]-block.a[j][i];
     let sum=0,live=0;
     for(let i=0;i<ids.length;i++)if(!block.audit.excluded[i]){
-      for(let j=0;j<scan.count;j++)sum+=sample(j,i)**2;
+      for(let j=0;j<scan.count;j++)sum+=sample(j,i,mode===3?1:mode)**2;
       live++;
     }
     const gain=live&&sum?1/(3*Math.sqrt(sum/(scan.count*live))):1;
-    for(let x=0;x<ids.length;x++){
-      const i=order[x];
-      if(block.audit.excluded[i])continue;
-      for(let j=0;j<scan.count;j++){
-        const v=clamp(sample(j,i)*gain,-1,1),d=244*(1-Math.abs(v));
-        img.data.set(v>0?[d+187*v,d+31*v,d+46*v,255]:[d-20*v,d-67*v,d-160*v,255],4*(j*ids.length+x));
+    const cursor=ids.indexOf(cell(focus.x,focus.y));
+    modes.forEach((q,index)=>{
+      const left=55+index*width;
+      for(let x=0;x<ids.length;x++){
+        const i=order[x];
+        if(block.audit.excluded[i])continue;
+        for(let j=0;j<scan.count;j++){
+          const v=clamp(sample(j,i,q)*gain,-1,1),d=244*(1-Math.abs(v));
+          img.data.set(v>0?[d+187*v,d+31*v,d+46*v,255]:[d-20*v,d-67*v,d-160*v,255],4*(j*ids.length+x));
+        }
       }
-    }
-    ctx.putImageData(img,0,0);c.drawImage(tmp,55,4,w-78,hgt-14);
-    const x=55+(ids.indexOf(cell(focus.x,focus.y))+.5)*(w-78)/ids.length;
-    line(c,[[x,4],[x,hgt-10]],"#001929",3);line(c,[[x,4],[x,hgt-10]],"#ffce47",1);
+      ctx.putImageData(img,0,0);c.drawImage(tmp,left,top,width,hgt-top-10);
+      if(mode===3){
+        c.fillText(["M − B","Baseline","Monitor"][q],left+4,15,width-6);
+        if(index)line(c,[[left,top],[left,hgt-10]],"#12293c",2);
+      }
+      const x=left+(cursor+.5)*width/ids.length;
+      line(c,[[x,top],[x,hgt-10]],"#001929",3);line(c,[[x,top],[x,hgt-10]],"#ffce47",1);
+    });
     c.textAlign="right";
-    for(let j=0;j<5;j++)c.fillText(fmt(scan.time+j*(scan.count-1)*scan.dt/4),50,12+j*(hgt-24)/4,48);
+    for(let j=0;j<5;j++)c.fillText(fmt(scan.time+j*(scan.count-1)*scan.dt/4),50,top+7+j*(hgt-top-20)/4,48);
   }
   $("scanDirection").onchange=readSection;
   $("scanVintage").onchange=drawSection;
   section.onclick=e=>{
     if(!profile||job)return;
-    const {ids}=profile,idx=clamp(Math.floor((e.offsetX-55)*ids.length/(section.clientWidth-78)),0,ids.length-1);
+    const {ids}=profile,width=section.clientWidth-78;
+    if(e.offsetX<55||e.offsetX>=55+width)return;
+    const frac=(e.offsetX-55)/width*($("scanVintage").selectedIndex===3?3:1);
+    const idx=Math.floor((frac%1)*ids.length);
     const d=idx-ids.indexOf(cell(focus.x,focus.y));
     if($("scanDirection").selectedIndex)focus.y+=d;else focus.x+=d;
     selection=null;drawMap();drawSection();showBin();

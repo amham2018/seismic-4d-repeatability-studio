@@ -4,12 +4,12 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v6.1.0</title>
-  <link rel="stylesheet" href="studio.css?v=6.1.0" />
-  <link rel="stylesheet" href="desktop.css?v=6.1.0" />
-<link rel="stylesheet" href="lab.css?v=6.1.0" />
-<link rel="stylesheet" href="workspace.css?v=6.1.0">
-<link rel="stylesheet" href="themes.css?v=6.1.0"><header>
+  <title>Strata · 4D Repeatability Studio v7.0.0</title>
+  <link rel="stylesheet" href="studio.css?v=7.0.0" />
+  <link rel="stylesheet" href="desktop.css?v=7.0.0" />
+<link rel="stylesheet" href="lab.css?v=7.0.0" />
+<link rel="stylesheet" href="workspace.css?v=7.0.0">
+<link rel="stylesheet" href="themes.css?v=7.0.0"><link rel="stylesheet" href="station.css?v=7.0.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
@@ -17,7 +17,7 @@
 <button id="theme" popovertarget="themes" aria-label="Choose workspace theme">
 <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path fill="currentColor" d="M8 1.5a6.5 6.5 0 0 1 0 13z"/></svg>
 <span>Themes</span><svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
-<button class="release" onclick="$('updates').showModal()">v6.1.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v7.0.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="themes" popover="auto" role="group" aria-label="Workspace themes">
@@ -36,7 +36,8 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 6.1</h2>
+    <h2>What’s new in Strata 7.0</h2>
+    <p>Compare linked seismic sections and interval maps. Drop seismic objects onto a section, inspect a curtain or blend, save bookmarks and review connected anomalies. Choose Trace diagnostics for waveforms and XCOR.</p>
     <p>Survey scan reads paired SEG-Y files in batches. Map repeatability across the full survey, inspect linked seismic sections and drag a rectangle to open a smaller working volume. Use the same trace order in both files.</p>
     <p>Review paired surveys and window coverage in Deliverables. Import a trace block from larger SEG-Y files, verify header geometry and export monitor or difference seismic over common support. Inspect signed amplitude slices within an interval in 4D analysis.</p>
     <p>Pick horizon opens a baseline section with a horizon list. Draw across traces, guide a segment with baseline XCOR, or erase a range. Right-click ends a segment. Ctrl+Z and Ctrl+Y undo and redo on the selected horizon. Save in Projects to retain all horizons.</p>
@@ -127,8 +128,9 @@
           <label>Attribute<select id="attribute">
             <option value="relative">Interval Δt − reference (ms)</option><option value="delay">Residual delay (ms)</option><option value="nrms">NRMS (%)</option>
             <option value="db">RMS ratio (dB)</option><option value="gain">Matching gain (M to B)</option><option value="amp">RMS change (%)</option><option value="corr">Zero-lag similarity</option>
-            <option value="sliceDiff">Slice · monitor − baseline</option><option value="sliceBase">Slice · baseline</option><option value="sliceMon">Slice · monitor</option><option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
+            <option value="sliceDiff">Slice · monitor − baseline</option><option value="sliceBase">Slice · baseline</option><option value="sliceMon">Slice · monitor</option><option value="timeDiff">Time slice · M − B</option><option value="timeBase">Time slice · baseline</option><option value="timeMon">Time slice · monitor</option><option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
           </select></label>
+          <label id="timeControl" hidden>TWT (ms)<input type="number" id="timeDepth" style="width:100px"></label>
           <label id="sliceControl" hidden>Interval position (%)<select id="sliceDepth"></select></label>
           <label id="refLabel">Reference<select id="refWindow"></select></label>
           <label>Lag (± samples)<select id="lagRadius"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select></label>
@@ -137,6 +139,19 @@
           <button onclick="saveLab()">Trace CSV</button>
           <button onclick="saveRecord()">Run JSON</button>
         </div>
+        <div id="stationBar" class="row">
+          <select id="wsLayout" aria-label="Viewport layout"><option value="quad">Four views</option><option value="pair">Side by side</option><option value="one">Single section</option><option value="qc">Trace diagnostics</option></select>
+          <select id="wsAxis" aria-label="Section direction"><option>Inline</option><option>Crossline</option></select>
+          <button id="wsPrev" title="Previous line">‹</button><select id="wsLine" aria-label="Survey line"></select><button id="wsNext" title="Next line">›</button>
+          <button id="wsFit">Fit</button><button id="wsGate">Fit interval</button>
+          <label>Gain <select id="wsGain"><option>0.5</option><option selected>1</option><option>2</option><option>4</option><option>8</option></select></label>
+          <label>Δ × <select id="wsDiff"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+          <label><input id="wsOverlay" type="checkbox" checked> Gates</label>
+          <label><input id="wsPicks" type="checkbox" checked> Horizons</label>
+          <button id="wsReview" class="push">Anomalies</button><button id="wsPin">Bookmark</button><button id="wsImage">PNG</button>
+        </div>
+        <div id="station"></div>
+        <div id="stationFoot"><span id="wsProbe"></span><span>Wheel to zoom · Drag to pan · Double-click to fit</span></div>
         <div id="gasTour" hidden>
           <b id="tourName">Gas plume</b>
           <button onclick="gasView(0)">W1 · Stable reference</button>
@@ -581,6 +596,18 @@
     </fieldset>
     <div id="deliveryError" role="alert"></div>
   </dialog>
+  <dialog id="wsGroups">
+    <div class="row"><h2>Connected anomalies</h2><button class="push" onclick="$('wsGroups').close()">Close</button></div>
+    <p id="wsScope"></p>
+    <div class="row">
+      <label>Minimum |value| <input id="wsLevel" type="number" min="0" step="any"></label>
+      <label>Minimum bins <input id="wsBins" type="number" value="4" min="1"></label>
+      <select aria-label="Sign" id="wsSign"><option value="both">Both signs</option><option value="positive">Positive</option><option value="negative">Negative</option></select>
+      <button id="wsCSV">Bin CSV</button>
+    </div>
+    <p id="wsCount"></p><div id="wsList"></div>
+    <small>Four neighbours in ordered IL/XL bins or adjacent traces on a section. Opposite signs stay separate. Gaps in line numbering may span physical gaps. Check geometry and acquisition effects before interpreting changes.</small>
+  </dialog>
   <dialog id="scanDesk" aria-labelledby="scanTitle">
     <div class="row"><h2 id="scanTitle">Survey scan</h2><span id="scanSource"></span>
       <button class="push" id="scanFiles">Change files</button><button id="scanClear">Release scan</button>
@@ -614,7 +641,7 @@
         </div>
         <div class="scanPane" id="scanFence">
           <div class="row"><select id="scanDirection" aria-label="Scan section direction"><option>Inline</option><option>Crossline</option></select>
-          <select id="scanVintage" aria-label="Scan section display"><option>Monitor − baseline</option><option>Baseline</option><option>Monitor</option></select>
+          <select id="scanVintage" aria-label="Scan section display"><option>Monitor − baseline</option><option>Baseline</option><option>Monitor</option><option>Compare three · shared scale</option></select>
           <span id="scanFenceName"></span><span class="push">Time (ms) ↓</span></div>
           <canvas id="scanSection" aria-label="On-demand seismic section"></canvas>
         </div>
@@ -745,15 +772,15 @@
     <button class="primary push" id="generate">Generate pair</button></div>
     <small>Generation replaces this session. Save work in Projects first. CSV rows are samples at 2 ms, columns are traces in IL/XL order.</small>
   </dialog>
-  <script src="deliverables.js?v=6.1.0"></script>
-  <script src="scan-ui.js?v=6.1.0"></script>
-  <script src="delivery-ui.js?v=6.1.0"></script>
-  <script src="geology.js?v=6.1.0"></script>
-  <script src="catalog.js?v=6.1.0"></script>
-  <script src="modeling.js?v=6.1.0"></script>
-  <script src="windowing.js?v=6.1.0"></script>
-  <script src="window-ui.js?v=6.1.0"></script>
-  <script src="workbench.js?v=6.1.0"></script>
-  <script src="tracking.js?v=6.1.0"></script><script src="tracker-ui.js?v=6.1.0"></script><script src="picker.js?v=6.1.0"></script><script src="interpret.js?v=6.1.0"></script><script src="desktop.js?v=6.1.0"></script><script src="science.js?v=6.1.0"></script><script src="lab.js?v=6.1.0"></script><script src="signature.js?v=6.1.0"></script><script src="studio.js?v=6.1.0"></script>
+  <script src="deliverables.js?v=7.0.0"></script>
+  <script src="scan-ui.js?v=7.0.0"></script>
+  <script src="delivery-ui.js?v=7.0.0"></script>
+  <script src="geology.js?v=7.0.0"></script>
+  <script src="catalog.js?v=7.0.0"></script>
+  <script src="modeling.js?v=7.0.0"></script>
+  <script src="windowing.js?v=7.0.0"></script>
+  <script src="window-ui.js?v=7.0.0"></script>
+  <script src="workbench.js?v=7.0.0"></script>
+  <script src="tracking.js?v=7.0.0"></script><script src="tracker-ui.js?v=7.0.0"></script><script src="picker.js?v=7.0.0"></script><script src="interpret.js?v=7.0.0"></script><script src="desktop.js?v=7.0.0"></script><script src="science.js?v=7.0.0"></script><script src="lab.js?v=7.0.0"></script><script src="signature.js?v=7.0.0"></script><script src="bodies.js?v=7.0.0"></script><script src="station.js?v=7.0.0"></script><script src="studio.js?v=7.0.0"></script>
 </html>
 

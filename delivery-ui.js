@@ -41,7 +41,7 @@ function updateRunBar(state){
   $("reviewInput").textContent=inputStatus();
   $("reviewInput").classList.toggle("attention",!!surveyAudit&&surveyAudit.compared!==n||!!surveyAudit?.mismatch);
   $("runSummary").textContent=(grid.volume?grid.il.length+" IL × "+grid.xl.length+" XL":n+" traces")+" · "+dt+" ms"+
-    (count?" · "+count+" excluded":"")+(state.slice?" · "+Math.round(state.fraction*100)+"% through W"+(state.i+1):"");
+    (count?" · "+count+" excluded":"")+(state.fixedTime?" · "+fmt(time(state.timeIndex))+" ms":state.slice?" · "+Math.round(state.fraction*100)+"% through W"+(state.i+1):"");
 }
 function productDescription(state){
   const [start,end]=productSupport(m,s,state.coef);
