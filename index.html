@@ -4,12 +4,12 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v5.4.0</title>
-  <link rel="stylesheet" href="studio.css?v=5.4.0" />
-  <link rel="stylesheet" href="desktop.css?v=5.4.0" />
-<link rel="stylesheet" href="lab.css?v=5.4.0" />
-<link rel="stylesheet" href="workspace.css?v=5.4.0">
-<link rel="stylesheet" href="themes.css?v=5.4.0"><header>
+  <title>Strata · 4D Repeatability Studio v5.5.0</title>
+  <link rel="stylesheet" href="studio.css?v=5.5.0" />
+  <link rel="stylesheet" href="desktop.css?v=5.5.0" />
+<link rel="stylesheet" href="lab.css?v=5.5.0" />
+<link rel="stylesheet" href="workspace.css?v=5.5.0">
+<link rel="stylesheet" href="themes.css?v=5.5.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
@@ -17,7 +17,7 @@
 <button id="theme" popovertarget="themes" aria-label="Choose workspace theme">
 <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path fill="currentColor" d="M8 1.5a6.5 6.5 0 0 1 0 13z"/></svg>
 <span>Themes</span><svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
-<button class="release" onclick="$('updates').showModal()">v5.4.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v5.5.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="themes" popover="auto" role="group" aria-label="Workspace themes">
@@ -36,7 +36,8 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 5.4</h2>
+    <h2>What’s new in Strata 5.5</h2>
+    <p>Choose from ten geological settings in Synthetic modeling. Preview the noise-free baseline and adjust structure, bed spacing, rotation and the geology seed independently of the 4D response. Select Original structure to reproduce the previous layering.</p>
     <p>Browse 134 synthetic surveys in Demo library. Compare the same footprint across six reservoir scenarios, or explore noise and timing in Repeatability QC. Edit a recipe before generating or copy its direct link.</p>
     <p>Open Gas plume for a strong reservoir response. Compare the reference, reservoir and deeper windows. Use Synthetic modeling to adjust a demo, preview the target, and export settings or seismic matrices.</p>
     <p>Open Themes in the title bar to choose Marine Blue, Graphite, Deep Teal, Silver, Workstation or Dark. Your browser remembers the selection. The seismic displays keep their scientific palettes.</p><p> Map RMS ratios in dB and signed matching gain under 4D analysis. In Sections, set the maximum bulk lag and review the alignment peak. The requested gate stays intact when a shift trims its coverage.</p>
@@ -552,7 +553,7 @@
   <dialog id="demoLibrary" aria-labelledby="demoTitle">
     <div class="row"><h2 id="demoTitle">Demo library</h2><span id="demoCount" role="status"></span>
     <button class="push" aria-label="Close demo library" onclick="$('demoLibrary').close()">×</button></div>
-    <div id="demoFilters"><input type="search" placeholder="Search scenarios, shapes or effects" id="demoSearch" aria-label="Search demos">
+    <div id="demoFilters"><input type="search" placeholder="Search geology, shapes or effects" id="demoSearch" aria-label="Search demos">
     <select id="demoGroup" aria-label="Scenario family"><option value="">All scenarios</option></select><button id="clearDemos">Clear</button></div>
     <div id="demoBrowser">
       <div id="demoRows" role="group" aria-label="Demo results"></div>
@@ -561,6 +562,7 @@
         <div id="demoType"></div><h2 id="demoName"></h2>
         <canvas id="demoPlan" aria-label="Synthetic footprint preview"></canvas>
         <div id="demoLegend"></div>
+        <div class="geoCaption"></div><canvas id="demoSection" aria-label="Noise-free baseline seismic section"></canvas>
         <p id="demoNote"></p>
         <dl id="demoProperties"></dl>
         <div class="row"><a id="demoLink" target="_blank" rel="noopener">New tab ↗</a>
@@ -577,11 +579,13 @@
     <button onclick="fillModel(preset($('scenario').value))">Defaults</button>
     <button onclick="$('modelFile').click()">Load JSON</button><input type="file" hidden id="modelFile" accept=".json">
     <button id="saveModel">Save JSON</button></div>
-    <label id="footprintLabel">Footprint <select id="footprintType"></select></label>
+    <div class="row geologyBar"><label>Geology <select id="geology"></select></label>
+    <label id="footprintLabel">Footprint <select id="footprintType"></select></label></div>
     <div id="modelLayout">
       <div id="modelInputs"></div>
       <div><div class="row"><b>Target footprint</b><span class="push" id="modelGrid"></span></div>
         <canvas id="footprint" width="480" height="240" aria-label="Plan view of prescribed target strength"></canvas>
+        <div class="geoCaption"></div><canvas id="geoPreview" aria-label="Noise-free baseline seismic section"></canvas>
         <div id="modelRead"></div><p id="modelMethod"></p>
       </div>
     </div>
@@ -590,11 +594,12 @@
     <button class="primary push" id="generate">Generate pair</button></div>
     <small>Generation replaces this session. Save work in Projects first. CSV rows are samples at 2 ms, columns are traces in IL/XL order.</small>
   </dialog>
-  <script src="catalog.js?v=5.4.0"></script>
-  <script src="modeling.js?v=5.4.0"></script>
-  <script src="windowing.js?v=5.4.0"></script>
-  <script src="window-ui.js?v=5.4.0"></script>
-  <script src="workbench.js?v=5.4.0"></script>
-  <script src="interpret.js?v=5.4.0"></script><script src="desktop.js?v=5.4.0"></script><script src="science.js?v=5.4.0"></script><script src="lab.js?v=5.4.0"></script><script src="signature.js?v=5.4.0"></script><script src="studio.js?v=5.4.0"></script>
+  <script src="geology.js?v=5.5.0"></script>
+  <script src="catalog.js?v=5.5.0"></script>
+  <script src="modeling.js?v=5.5.0"></script>
+  <script src="windowing.js?v=5.5.0"></script>
+  <script src="window-ui.js?v=5.5.0"></script>
+  <script src="workbench.js?v=5.5.0"></script>
+  <script src="interpret.js?v=5.5.0"></script><script src="desktop.js?v=5.5.0"></script><script src="science.js?v=5.5.0"></script><script src="lab.js?v=5.5.0"></script><script src="signature.js?v=5.5.0"></script><script src="studio.js?v=5.5.0"></script>
 </html>
 

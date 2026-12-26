@@ -122,6 +122,10 @@ with sync_playwright() as p:
  t.click('#gasTour button:last-of-type')
  assert abs(t.evaluate('labState.values[k]')-10.67)<.3
  t.click('#ribbon .ico-model')
+ t.select_option('#geology','graben')
+ section=t.evaluate("document.querySelector('#geoPreview').toDataURL()")
+ t.fill('#model-geoSeed','787')
+ assert section!=t.evaluate("document.querySelector('#geoPreview').toDataURL()")
  t.fill('#model-drop','10')
  with t.expect_download() as d:t.click('#saveModel')
  params=open(d.value.path(),'rb').read()
@@ -131,7 +135,7 @@ with sync_playwright() as p:
  t.set_input_files('#modelFile',dict(name='params.json',mimeType='application/json',buffer=params))
  t.wait_for_function("document.querySelector('#model-drop').value==='10'")
  t.click('#generate')
- assert t.evaluate('activeModel.drop===10')
+ assert t.evaluate('activeModel.drop===10 && activeModel.geology==="graben" && activeModel.geoSeed===787')
  t.click('#ribbon .ico-model')
  t.select_option('#scenario','north');t.fill('#model-loss','75')
  t.click('#generate')
@@ -143,6 +147,7 @@ with sync_playwright() as p:
  t.fill('#demoSearch','ring')
  t.click('button[value=compact-ring]')
  t.click('#editDemo')
+ assert t.input_value('#geology')=='dome'
  t.click('#generate')
  t.click('#gasTour button:last-of-type')
  assert t.evaluate('activeModel.thinning===8 && labState.values[k]<-3')

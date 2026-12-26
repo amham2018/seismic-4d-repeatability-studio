@@ -1,3 +1,8 @@
+const geoAPI=typeof module!=="undefined"?require("./geology"):{geologyNames,geoFields,geologyAt,bedding};
+function fieldsFor(kind,style){
+  return !style||style==="classic"?modelFields[kind]:
+    [...geoAPI.geoFields.filter(([key])=>kind==="gas"||key!=="taper"),...modelFields[kind]];
+}
 // Reproducible, sample-major synthetic survey pairs. Time in ms, interval 2 ms.
 const modelFields={
   north:[
@@ -39,10 +44,14 @@ function checkedModel(input){
     if(!Object.hasOwn(catalogAPI.footprints,input.pattern))throw Error("Unknown footprint.");
     p.pattern=input.pattern;
   }
-  for(const [key,label,,min,max] of modelFields[p.kind]){
-    const v=key==="thinning"&&input[key]===undefined?0:input[key];
-    if(!Number.isFinite(v)||v<min||v>max||(key==="seed"&&!Number.isInteger(v)))
-      throw Error(label+" must be "+min+" to "+max+(key==="seed"?" (integer).":"."));
+  if(input.geology!==undefined&&input.geology!=="classic"){
+    if(typeof input.geology!=="string"||!Object.hasOwn(geoAPI.geologyNames,input.geology))throw Error("Unknown geology.");
+    p.geology=input.geology;
+  }
+  for(const [key,label,initial,min,max] of fieldsFor(p.kind,p.geology)){
+    const v=input[key]===undefined&&geoAPI.geoFields.some(f=>f[0]===key)?initial:key==="thinning"&&input[key]===undefined?0:input[key];
+    if(!Number.isFinite(v)||v<min||v>max||((key==="seed"||key==="geoSeed")&&!Number.isInteger(v)))
+      throw Error(label+" must be "+min+" to "+max+((key==="seed"||key==="geoSeed")?" (integer).":"."));
     p[key]=v;
   }
   if(p.demoId&&Object.entries(demoEntry(p).params).some(([key,value])=>p[key]!==value))
@@ -65,19 +74,20 @@ function targetWeight(p,x,y){
   const barrier=1/(1+Math.exp(160*(x-.745-.045*Math.sin(8*y))));
   return Math.min(1,lobes*1.18)*barrier;
 }
-function gasPhysics(p,w){
+function gasPhysics(p,w,scale=1){
   const vp=p.vp*(1-w*p.drop/100),rho=p.rho*(1-w*p.densityDrop/100);
   const z=vp*rho,shale=7200;
-  return {twt:2000*p.thickness*(1-w*(p.thinning||0)/100)/vp,top:(z-shale)/(z+shale)};
+  return {twt:2000*p.thickness*scale*(1-w*(p.thinning||0)/100)/vp,top:(z-shale)/(z+shale)};
 }
-function synthPair(input){
+function synthPair(input,inline=null){
   const p=checkedModel(input);
   const {nx,ny,nt,il,xl,first}=shape(p);
-  const a=Array.from({length:nt},()=>new Float32Array(nx*ny));
-  const b=a.map(()=>new Float32Array(nx*ny)),keys=[];
+  const count=inline===null?nx*ny:nx;
+  const a=Array.from({length:nt},()=>new Float32Array(count));
+  const b=a.map(()=>new Float32Array(count)),keys=[];
   let seed=p.seed;
   const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5)*(p.noise/100);
-  const base=p.kind==="gas"?gasPhysics(p,0):null;
+
   function reflect(data,i,ms,amplitude){
     const center=(ms-first)/2,radius=800/p.hz;
     for(let j=Math.max(0,Math.ceil(center-radius));j<=Math.min(nt-1,center+radius);j++){
@@ -85,9 +95,10 @@ function synthPair(input){
       data[j][i]+=amplitude*(1-2*u)*Math.exp(-u);
     }
   }
-  for(let i=0;i<nx*ny;i++){
-    const x=(i%nx)/nx,y=Math.floor(i/nx)/ny;
-    keys.push((il+Math.floor(i/nx))+"/"+(xl+i%nx));
+  for(let i=0;i<count;i++){
+    const row=inline??Math.floor(i/nx),x=(i%nx)/nx,y=row/ny;
+    const geo=p.geology?geoAPI.geologyAt({...p,taper:p.taper??0},x,y):null;
+    keys.push((il+row)+"/"+(xl+i%nx));
     const weight=targetWeight(p,x,y);
     if(p.kind==="north"){
       const fault=x>.56+.11*Math.sin(5*y)?p.fault/2:0;
@@ -95,9 +106,10 @@ function synthPair(input){
       for(let j=0;j<nt;j++){
         a[j][i]=noise()*.046;b[j][i]=noise()*.055;
       }
-      for(let z=-3;z<36;z++){
-        const center=11*z+3*Math.sin(8*z)+12*Math.sin(6*x+2*y+.08*z)+5*Math.cos(10*y+3*x)+fault;
-        const amp=.52*Math.sin(43*z+.3)+.36*Math.cos(z*2.8);
+      for(let z=geo?-18:-3;z<(geo?54:36);z++){
+        const bed=geo&&geoAPI.bedding(geo,z,Math.max(-1,Math.min(1,(z-18)*p.spacing/400)));
+        const center=geo?198+((z-18)*p.spacing+bed.offset)/2:11*z+3*Math.sin(8*z)+12*Math.sin(6*x+2*y+.08*z)+5*Math.cos(10*y+3*x)+fault;
+        const amp=geo?bed.amplitude*15:.52*Math.sin(43*z+.3)+.36*Math.cos(z*2.8);
         const target=Math.exp(-(((z-18)/3)**2))*weight;
         const left=Math.max(14,Math.ceil(3.35*p.width+Math.max(0,-lag-target*p.delay/2)));
         const right=Math.max(17,Math.ceil(3.35*p.width+Math.max(0,lag+target*p.delay/2)));
@@ -109,19 +121,32 @@ function synthPair(input){
       }
       continue;
     }
-    const monitor=gasPhysics(p,weight),delay=monitor.twt-base.twt;
+    const scale=geo?.scale??1,base=gasPhysics(p,0,scale),monitor=gasPhysics(p,weight,scale),delay=monitor.twt-base.twt;
     const fault=x>.745+.045*Math.sin(8*y)?p.fault:0;
-    const structure=15*Math.sin(5*x+2*y)+7*Math.cos(8*y-3*x)+fault;
+    const structure=geo?geo.shift:15*Math.sin(5*x+2*y)+7*Math.cos(8*y-3*x)+fault;
     const top=1710+structure;
     for(let j=0;j<nt;j++){
       a[j][i]=noise()*.004;b[j][i]=noise()*.004;
     }
-    // Stock overburden and deeper reflectors. Only deeper arrivals see the pushdown.
-    for(let z=0;z<19;z++){
-      const below=z>=10;
-      const t=(below?1865+(z-10)*27:1414+z*26)+structure*.65+5*Math.sin(7*x+z*1.7+y*4);
-      const amp=.032*Math.sin(3.8*z+.4)+.021*Math.cos(7*z+2*y-x);
-      reflect(a,i,t,amp);reflect(b,i,t+(below?delay:0),amp);
+    if(geo){
+      // Anchor the two background stacks outside the sand interval.
+      for(const below of [false,true]){
+        for(let j=0;j*p.spacing<=280;j++){
+          const depth=(below?1:-1)*j*p.spacing/280;
+          const bed=geoAPI.bedding(geo,below?j+23:-j,depth);
+          const t=(below?1874:1614)+(below?1:-1)*j*p.spacing+.72*bed.offset;
+          reflect(a,i,t,bed.amplitude);
+          reflect(b,i,t+(below?delay:0),bed.amplitude);
+        }
+      }
+    }else{
+      // Stock overburden and deeper reflectors. Only deeper arrivals see the pushdown.
+      for(let z=0;z<19;z++){
+        const below=z>=10;
+        const t=(below?1865+(z-10)*27:1414+z*26)+structure*.65+5*Math.sin(7*x+z*1.7+y*4);
+        const amp=.032*Math.sin(3.8*z+.4)+.021*Math.cos(7*z+2*y-x);
+        reflect(a,i,t,amp);reflect(b,i,t+(below?delay:0),amp);
+      }
     }
     for(const [data,state] of [[a,base],[b,monitor]]){
       reflect(data,i,top,state.top);
@@ -162,9 +187,11 @@ function updateTour(state){
   if(bar.hidden)return;
   bar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===state.i&&
     (i===2?state.attr==="relative"&&state.refIndex===0:state.attr==="residual")));
-  const max=gasPhysics(activeModel,1).twt-gasPhysics(activeModel,0).twt;
-  $("tourName").textContent=activeModel.pattern?footprints[activeModel.pattern][0]:"Gas plume";
-  $("gasNote").textContent="Full-strength Δt "+max.toFixed(2)+" ms · W3 compares against W1";
+  const p=activeModel,{nx,ny}=shape(p),x=k%nx/nx,y=Math.floor(k/nx)/ny;
+  const scale=p.geology?geoAPI.geologyAt(p,x,y).scale:1;
+  const predicted=gasPhysics(p,targetWeight(p,x,y),scale).twt-gasPhysics(p,0,scale).twt;
+  $("tourName").textContent=p.geology?geoAPI.geologyNames[p.geology]:p.pattern?footprints[p.pattern][0]:"Gas plume";
+  $("gasNote").textContent="Local sand "+(p.thickness*scale).toFixed(1)+" m · Model Δt "+predicted.toFixed(2)+" ms · W3 vs W1";
 }
 function runDemo(input){
   const p=checkedModel(input);
@@ -175,6 +202,7 @@ function runDemo(input){
   keys=result.keys;
   sourceInfo=gas?"Synthetic · "+modelName(p)+" · "+p.thickness+" m sand · "+p.hz+" Hz":
     "Synthetic · regular IL/XL grid · nominal monitor delay "+p.lag+" ms";
+  if(p.geology)sourceInfo+=" · "+geoAPI.geologyNames[p.geology];
   $("lagRadius").value="4";
   $("minPeak").value="0.7";
   $("fenceMode").value="difference";
@@ -188,7 +216,8 @@ function runDemo(input){
 function readModel(){
   const kind=$("scenario").value;
   const pattern=kind==="gas"?$("footprintType").value:"";
-  return checkedModel({kind,pattern,demoId:$("scenario").dataset.recipe,...Object.fromEntries(modelFields[kind].map(([key])=>[key,$("model-"+key).valueAsNumber]))});
+  const geology=$("geology").value;
+  return checkedModel({kind,geology,pattern,demoId:$("scenario").dataset.recipe,...Object.fromEntries(fieldsFor(kind,geology).map(([key])=>[key,$("model-"+key).valueAsNumber]))});
 }
 function fillModel(p){
   $("scenario").value=p.kind;
@@ -197,10 +226,17 @@ function fillModel(p){
   $("footprintType").replaceChildren(new Option("Original plume",""),...Object.entries(footprints).map(([id,[name]])=>new Option(name,id)));
   $("footprintType").value=p.pattern||"";
   $("footprintType").onchange=()=>{$("scenario").dataset.recipe="";previewModel()};
-  const fields=modelFields[p.kind].map(([key,text,,min,max])=>{
+  $("geology").replaceChildren(...Object.entries(geoAPI.geologyNames).map(([id,name])=>new Option(name,id)));
+  $("geology").value=p.geology||"classic";
+  $("geology").onchange=()=>{
+    const next={kind:p.kind,geology:$("geology").value,pattern:$("footprintType").value};
+    for(const [key] of fieldsFor(p.kind,p.geology))next[key]=$("model-"+key).valueAsNumber;
+    fillModel(next);
+  };
+  const fields=fieldsFor(p.kind,p.geology).map(([key,text,initial,min,max])=>{
     const label=document.createElement("label"),el=document.createElement("input");
-    el.type="number";el.min=min;el.max=max;el.step=key==="seed"?1:"any";
-    el.value=p[key];el.id="model-"+key;el.title=min+" – "+max;
+    el.type="number";el.min=min;el.max=max;el.step=(key==="seed"||key==="geoSeed")?1:"any";
+    el.value=p[key]??initial;el.id="model-"+key;el.title=min+" – "+max;
     label.append(text,el);
     return label;
   });
@@ -213,6 +249,7 @@ function previewModel(){
   $("modelError").textContent="";
   const {nx,ny,nt,first}=shape(p);
   $("modelGrid").textContent=nx+" × "+ny+" · "+nt+" samples";
+  drawBaseline(p,$("geoPreview"));
   const el=$("footprint"),c=el.getContext("2d");
   const temp=document.createElement("canvas");temp.width=nx;temp.height=ny;
   const ctx=temp.getContext("2d"),img=ctx.createImageData(nx,ny);
@@ -230,6 +267,7 @@ function previewModel(){
   $("modelMethod").textContent=(gas?
     "Shale-bounded sand. Negative losses increase Vp or density. Thinning reduces monitor thickness. Top and base amplitudes use impedance contrast. Deeper arrivals shift by the change in two-way time (2 × thickness / Vp).":
     "Ricker pulses follow folded, faulted horizons. An elliptical target near 1.6 s changes the monitor amplitude and time. Set regional delay and delay variation to zero to isolate the target.")+
+    (gas&&p.geology?" Thickness variation tapers the sand from the entered maximum.":"")+
     " First sample "+first+" ms. Noise is relative to the preset. Zero removes it.";
 }
 function openModel(){
@@ -261,4 +299,23 @@ function openModel(){
     };
   }
   modal.showModal();
+}
+
+// Run the same forward model on a single noise-free inline for the editor and gallery.
+function drawBaseline(p,canvas){
+  const {nx,ny,nt,il}=shape(p),row=Math.round(p.cy*ny/100);
+  const {a}=synthPair({...p,noise:0},row);
+  const ctx=canvas.getContext("2d");
+  canvas.width=nx;canvas.height=nt;
+  const img=ctx.createImageData(nx,nt);
+  let power=0;
+  for(const samples of a)for(const value of samples)power+=value*value;
+  const gain=58/Math.max(1e-8,Math.sqrt(power/(nx*nt)));
+  for(let j=0;j<nt;j++)for(let i=0;i<nx;i++){
+    const v=Math.max(-1,Math.min(1,a[j][i]*gain/128));
+    const c=245*(1-Math.abs(v));
+    img.data.set(v>0?[c+155*v,c+43*v,c+26*v,255]:[c-18*v,c-64*v,c-118*v,255],4*(j*nx+i));
+  }
+  ctx.putImageData(img,0,0);
+  canvas.previousElementSibling.textContent=geoAPI.geologyNames[p.geology||"classic"]+" · Baseline IL "+(il+row)+" · noise off";
 }

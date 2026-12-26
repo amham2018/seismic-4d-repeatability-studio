@@ -156,3 +156,14 @@ html[data-theme=silver]{
 #demoDetail .push{margin-left:0}
 }
 }
+#modelDialog .geologyBar{margin-bottom:10px;gap:14px}
+#modelDialog #footprintLabel{margin:0}
+.geologyBar select{max-width:60vw}
+.geoCaption{font-size:12px;font-weight:600;margin:8px 0 5px}
+#geoPreview,#demoSection{display:block;width:100%;height:clamp(110px,17vh,175px)}
+#demoPlan{height:clamp(90px,15vh,150px)}
+#demoSection{height:clamp(90px,14vh,148px)}
+#modelDialog #footprint{height:clamp(120px,19vh,220px)}
+#demoDetail p{min-height:0;margin:7px 0}
+#modelDialog #modelInputs label{padding:2px 0}
+#modelDialog #modelInputs input{padding:3px 5px}

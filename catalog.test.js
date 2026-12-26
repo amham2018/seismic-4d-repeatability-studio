@@ -1,3 +1,4 @@
+const {geologyAt}=require("./geology");
 const assert=require("node:assert/strict");
 const {preset,checkedModel,synthPair,makeCatalog,gasPhysics,targetWeight}=require("./modeling");
 const {lagAnalysis}=require("./science");
@@ -28,7 +29,8 @@ for(const {id,params} of list){
     const lag=lagAnalysis(section(a),section(b),12,2);
     assert.equal(lag.flag,"ok",id);
     const w=targetWeight(params,index%96/96,Math.floor(index/96)/56);
-    const target=gasPhysics(params,w).twt-gasPhysics(params,0).twt;
+    const scale=params.geology?geologyAt(params,index%96/96,Math.floor(index/96)/56).scale:1;
+    const target=gasPhysics(params,w,scale).twt-gasPhysics(params,0,scale).twt;
     assert(Math.abs(lag.delay-target)<.40,id+" "+lag.delay+" vs "+target);
   }
 }

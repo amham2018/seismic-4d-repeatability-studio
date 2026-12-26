@@ -80,16 +80,24 @@ function makeCatalog(preset){
     {id:"north",group:"Originals",name:"North Sea",note:"Folded horizons, regional timing drift and a localized amplitude change.",params:preset("north")},
     {id:"gas",group:"Originals",name:"Gas plume",note:"A fault-limited plume with a strong reservoir response and deeper pushdown.",params:preset("gas")}
   ];
+  const styles=["arch","valley","fold","wedge","dome","basin","horst","tilt","graben","roll",
+    "tilt","graben","arch","wedge","roll","valley","fold","basin","horst","dome"];
+  function setting(i){
+    return {geology:styles[i],azimuth:(i*29)%81-40,geoSeed:19+i*7,spacing:17+i*7%17,relief:46+i*5%19};
+  }
+  let index=0;
   for(const [pattern,[name,desc]] of Object.entries(footprints)){
+    const geology=setting(index++);
     for(const [code,group,info,values] of processes){
       const id=code+"-"+pattern;
       list.push({id,group,name,note:desc+" "+info,attr:code==="flip"?"corr":"residual",
-        params:{...preset("gas"),...values,pattern,demoId:id}});
+        params:{...preset("gas"),...values,...geology,taper:25+index%5*6,pattern,demoId:id}});
     }
   }
+  index=0;
   for(const [code,name,note,values,attr] of exercises){
     const id="qc-"+code;
-    list.push({id,group:"Repeatability QC",name,note,attr,params:{...preset("north"),...values,demoId:id}});
+    list.push({id,group:"Repeatability QC",name,note,attr,params:{...preset("north"),...values,...setting(index++),demoId:id}});
   }
   return list;
 }
@@ -111,6 +119,7 @@ function setupDemoLibrary(){
     chosen=item;
     for(const row of list.children)row.setAttribute("aria-pressed",String(row.value===item.id));
     const p=item.params,gas=p.kind==="gas";
+    drawBaseline(p,$("demoSection"));
     $("demoName").textContent=item.name;
     $("demoType").textContent=item.group;
     $("demoNote").textContent=item.note;
@@ -141,7 +150,7 @@ function setupDemoLibrary(){
   function filter(){
     const tokens=search.value.toLowerCase().trim().split(/\s+/);
     visible=catalog.filter(item=>(!group.value||item.group===group.value)&&
-      tokens.every(t=>[item.group,item.name,item.id,item.note].join(" ").toLowerCase().includes(t)));
+      tokens.every(t=>[item.group,item.name,item.id,item.note,geoAPI.geologyNames[item.params.geology||"classic"]].join(" ").toLowerCase().includes(t)));
     $("demoCount").textContent=visible.length+" of "+catalog.length;
     list.replaceChildren();
     $("demoDetail").hidden=!visible.length;

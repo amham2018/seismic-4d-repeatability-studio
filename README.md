@@ -2,7 +2,15 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
-## Demo library · v5.4.0
+## Variable geology · v5.5.0
+
+Open **Synthetic modeling → Geology** to change the structure while retaining the current footprint and monitor properties. The 120 reservoir examples use 20 geological parameter sets across ten templates. Each group of six processes shares its geological setting. The 12 QC exercises also use variable bedding. **Original structure** keeps the two original examples and older JSON models reproducible.
+
+Compare [folded beds](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=gas-braid), [a graben](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=gas-wells) and [a dome](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=gas-ring). Search the library by geological name. The section preview shows the baseline at the target center inline without acquisition noise.
+
+Relief and bed spacing use two-way milliseconds. Rotation acts in normalized survey coordinates. The geology seed changes layer amplitudes, small-scale bedding and structural position independently of noise. Sand thickness is the nominal maximum. Variation reduces it locally before the monitor thinning and velocity changes are applied. The guided analysis displays local baseline thickness and predicted travel-time change at the selected trace. These time-domain templates approximate geological shapes without depth conversion, ray tracing or depositional simulation.
+
+## Demo library
 
 [Browse 134 editable synthetic surveys](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=library) or choose **Project → Demo library**. Search by shape or effect, then preview the prescribed change, copy a direct link, load a pair or choose **Edit model**. Save current work in Projects before switching surveys.
 
