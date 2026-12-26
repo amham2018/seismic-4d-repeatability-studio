@@ -265,8 +265,8 @@ function drawDistribution({sorted,values,attr}){
   const max=Math.max(...bins);
   c.textAlign="right";
   c.fillText(max,32,19);c.fillText("0",32,h-27);
+  c.fillStyle=getComputedStyle($("histPlot")).getPropertyValue("--spark").trim()||"#42beb7";
   bins.forEach((n,i)=>{
-    c.fillStyle="#42beb7";
     c.fillRect(36+i*step,h-28-height*n/max,Math.max(1,step-1),height*n/max);
   });
   c.fillStyle="#a8b7c9";c.textAlign="center";

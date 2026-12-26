@@ -32,21 +32,54 @@ function openPanel(q){
   show("sections");
   layoutSections();
 }
-function setupDesktop(){
-  const theme=$("theme");
-  function paint(mode){
-    document.documentElement.dataset.theme=mode;
-    theme.textContent=mode==="dark"?"Workstation":"Dark";
-    theme.title="Switch to "+theme.textContent+" theme";
+function setupThemes(){
+  const palettes=[
+    ["marine","Marine Blue","#254968","#193247","#10202e"],
+    ["graphite","Graphite","#43474d","#2d3034","#191b1d"],
+    ["teal","Deep Teal","#235454","#183939","#102626"],
+    ["silver","Silver","#404952","#d6dbe0","#f5f6f8"],
+    ["workstation","Workstation","#084c89","#d7dfe7","#f6f8fb"],
+    ["dark","Dark","#0b141f","#152231","#56dfc5"]
+  ];
+  const panel=$("themes"),trigger=$("theme"),choices=$("choices");
+  function apply(id){
+    const item=palettes.find(p=>p[0]===id)||palettes[0];
+    const [key,name,base]=item;
+    const root=document.documentElement;
+    root.dataset.theme=key;
+    root.toggleAttribute("data-mono",key!=="dark"&&key!=="workstation");
+    root.style.setProperty("--base",base);
+    trigger.title="Workspace theme · "+name;
+    for(const button of choices.children)
+      button.setAttribute("aria-pressed",String(button.value===key));
   }
-  let initial="workstation";
-  try{if(localStorage.getItem("strata.theme")==="dark")initial="dark"}catch{}
-  paint(initial);
-  theme.onclick=()=>{
-    paint(document.documentElement.dataset.theme==="dark"?"workstation":"dark");
-    try{localStorage.setItem("strata.theme",document.documentElement.dataset.theme)}catch{}
-    draw();
-  };
+  for(const [id,name,...tones] of palettes){
+    const button=document.createElement("button"),swatch=document.createElement("span");
+    button.value=id;
+    swatch.style.background="linear-gradient(90deg,"+tones[0]+" 40%,"+tones[1]+" 40% 70%,"+tones[2]+" 70%)";
+    button.append(swatch,name);
+    button.onclick=()=>{
+      apply(id);
+      try{localStorage.setItem("strata.theme",id)}catch{}
+      panel.hidePopover();
+      trigger.focus();
+      draw();
+    };
+    choices.append(button);
+  }
+  let stored;
+  try{stored=localStorage.getItem("strata.theme")}catch{}
+  apply(stored);
+  panel.addEventListener("beforetoggle",e=>{
+    if(e.newState==="open"){
+      const rect=trigger.getBoundingClientRect();
+      panel.style.top=(rect.bottom+3)+"px";
+      panel.style.right=Math.max(6,Math.min(innerWidth-288,innerWidth-rect.right))+"px";
+    }
+  });
+}
+function setupDesktop(){
+  setupThemes();
   $("dock").innerHTML=symbolFor("dock");
   $("dock").onclick=()=>{
     const shut=document.body.classList.toggle("closed");

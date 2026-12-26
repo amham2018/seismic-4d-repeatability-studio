@@ -15,8 +15,16 @@ with sync_playwright() as p:
  t.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8091/')
  print(errors);assert t.is_visible("#changeMap") and t.evaluate("grid.volume")
  t.screenshot(path="/tmp/map.png")
- t.click('#theme');assert t.evaluate("document.documentElement.dataset.theme==='dark'")
- t.click('#theme')
+ assert t.evaluate("document.documentElement.dataset.theme==='marine'")
+ original=t.evaluate("total")
+ for name in ['graphite','teal','silver','workstation','dark','marine']:
+  t.click('#theme')
+  t.click(f'#choices button[value="{name}"]')
+  assert t.evaluate("document.documentElement.dataset.theme") == name
+  assert t.evaluate("localStorage.getItem('strata.theme')") == name
+  assert t.evaluate("total") == original
+  assert not t.is_visible('#themes')
+ t.click('#theme');t.keyboard.press('Escape');assert not t.is_visible('#themes')
  for attr in ['db','gain']:
   t.select_option('#attribute',attr)
   assert t.evaluate("labState.sorted.length===n")

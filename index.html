@@ -4,19 +4,27 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v5.1.0</title>
-  <link rel="stylesheet" href="studio.css?v=5.1.0" />
-  <link rel="stylesheet" href="desktop.css?v=5.1.0" />
-<link rel="stylesheet" href="lab.css?v=5.1.0" />
-<link rel="stylesheet" href="workspace.css?v=5.1.0"><header>
+  <title>Strata · 4D Repeatability Studio v5.2.0</title>
+  <link rel="stylesheet" href="studio.css?v=5.2.0" />
+  <link rel="stylesheet" href="desktop.css?v=5.2.0" />
+<link rel="stylesheet" href="lab.css?v=5.2.0" />
+<link rel="stylesheet" href="workspace.css?v=5.2.0">
+<link rel="stylesheet" href="themes.css?v=5.2.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button id="theme" title="Switch workspace theme" aria-label="Switch workspace theme">Dark</button>
-<button class="release" onclick="$('updates').showModal()">v5.1.0 · What’s new</button>
+<button id="theme" popovertarget="themes" aria-label="Choose workspace theme">
+<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path fill="currentColor" d="M8 1.5a6.5 6.5 0 0 1 0 13z"/></svg>
+<span>Themes</span><svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
+<button class="release" onclick="$('updates').showModal()">v5.2.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
+<div id="themes" popover="auto" role="group" aria-label="Workspace themes">
+  <strong>Workspace theme</strong>
+  <div id="choices"></div>
+  <small>Survey colors and amplitude scales stay fixed.</small>
+</div>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
 <aside id="explorer">
 <div class="dockHead">Project explorer<button aria-label="Collapse explorer" onclick="$('dock').click()">‹</button></div>
@@ -28,8 +36,8 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 5.1</h2>
-    <p>Choose Workstation or Dark in the title bar. Map RMS ratios in dB and signed matching gain under 4D analysis. In Sections, set the maximum bulk lag and review the alignment peak. The requested gate stays intact when a shift trims its coverage.</p>
+    <h2>What’s new in Strata 5.2</h2>
+    <p>Open Themes in the title bar to choose Marine Blue, Graphite, Deep Teal, Silver, Workstation or Dark. Your browser remembers the selection. The seismic displays keep their scientific palettes.</p><p> Map RMS ratios in dB and signed matching gain under 4D analysis. In Sections, set the maximum bulk lag and review the alignment peak. The requested gate stays intact when a shift trims its coverage.</p>
     <p>
       Open Wavelets to compare the baseline, monitor and filtered monitor estimates. Open 4D analysis to map residual delays, compare before and after matching, and review window overlap. Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Save the project to preserve picks and matching coefficients. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
@@ -533,9 +541,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=5.1.0"></script>
-  <script src="window-ui.js?v=5.1.0"></script>
-  <script src="workbench.js?v=5.1.0"></script>
-  <script src="interpret.js?v=5.1.0"></script><script src="desktop.js?v=5.1.0"></script><script src="science.js?v=5.1.0"></script><script src="lab.js?v=5.1.0"></script><script src="signature.js?v=5.1.0"></script><script src="studio.js?v=5.1.0"></script>
+  <script src="windowing.js?v=5.2.0"></script>
+  <script src="window-ui.js?v=5.2.0"></script>
+  <script src="workbench.js?v=5.2.0"></script>
+  <script src="interpret.js?v=5.2.0"></script><script src="desktop.js?v=5.2.0"></script><script src="science.js?v=5.2.0"></script><script src="lab.js?v=5.2.0"></script><script src="signature.js?v=5.2.0"></script><script src="studio.js?v=5.2.0"></script>
 </html>
 

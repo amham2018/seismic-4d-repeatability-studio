@@ -1,0 +1,103 @@
+@media screen {
+header #theme{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #ffffff55;border-radius:2px;padding:4px 8px;color:white}
+#themes{margin:0 0 0 auto;inset:auto 8px auto auto;box-sizing:border-box;width:min(282px,96vw);max-height:calc(100dvh - 56px);overflow:auto;padding:10px 6px 8px;border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:0 6px 20px #0004;font:13px "Segoe UI",Arial,sans-serif}
+#themes strong{display:block;padding:2px 9px 9px;font-size:13px;letter-spacing:normal}
+#themes small{display:block;padding:9px 9px 1px;font-size:11px;line-height:1.5;color:inherit;border-top:1px solid var(--edge)}
+#choices{margin-bottom:6px}
+#choices button{width:100%;display:flex;align-items:center;gap:12px;border:none;padding:8px 10px;background:transparent;color:inherit;font-size:13px;border-radius:2px}
+#choices button span{width:52px;height:19px;box-shadow:inset 0 0 0 1px #8886;border-radius:2px}
+#choices button[aria-pressed=true]{background:color-mix(in srgb,currentColor 12%,transparent);font-weight:600}
+#choices button[aria-pressed=true]:after{content:"";width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg);margin-left:auto}
+#choices button:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+@media(max-width:540px){header #theme{margin-left:auto;padding:4px}#theme svg:last-child{display:none}}
+@media(max-width:365px){#theme span{display:none}}
+
+/* One base hue for all chrome. Keep data encodings independent of the frame. */
+html[data-mono]{
+  color-scheme:dark;
+  --surface:color-mix(in srgb,var(--base) 68%,black);
+  --canvas:color-mix(in srgb,var(--base) 39%,black);
+  --raised:color-mix(in srgb,var(--base) 86%,black);
+  --field:color-mix(in srgb,var(--base) 49%,black);
+  --edge:color-mix(in srgb,var(--base) 78%,white);
+  --ink:#fff;
+  --soft:color-mix(in srgb,var(--base) 22%,white);
+  --accent:color-mix(in srgb,var(--base) 30%,white);
+  --action:var(--base);
+  --highlight:color-mix(in srgb,var(--base) 82%,white);
+  --active:color-mix(in srgb,var(--base) 25%,white);
+  --on-active:var(--canvas);
+  --plot:color-mix(in srgb,var(--base) 44%,black);
+  --spark:color-mix(in srgb,var(--base) 27%,white);
+}
+html[data-theme=silver]{
+  color-scheme:light;
+  --surface:#f3f5f7;--canvas:#cdd3d9;--raised:#e2e6eb;--field:white;
+  --edge:#aab3bc;--ink:#1c242d;--soft:#3d4956;--accent:#344554;
+  --action:#e8ecf0;--highlight:#d1d9e0;--active:#404952;--on-active:white;
+}
+[data-mono] body{background:var(--canvas);font:12px "Segoe UI",Arial,sans-serif;grid-template-rows:36px 76px minmax(0,1fr) 24px;--rail:222px}
+[data-mono] body.closed{--rail:0}
+[data-mono] header,[data-mono] #statusbar,[data-mono] .dockHead,[data-mono] .vhead,[data-mono] .plots .row,[data-mono] #pairMaps b{background:var(--base);color:white;box-shadow:none;border-color:var(--edge)}
+[data-mono] header{height:36px;padding:0 10px;border-bottom:1px solid #ffffff30}
+[data-mono] header :is(.wide,#docTitle,.release),[data-mono] .dockHead button{color:white}
+[data-mono] header>svg path{stroke:white}
+[data-mono] header>svg path:last-child{opacity:.65}
+[data-mono] header button:hover,[data-mono] .dockHead button:hover{background:#ffffff20;border-color:#ffffff60}
+[data-mono] #runStatus:before{background:white}
+[data-mono] #cards article:before{background:var(--spark)}
+[data-mono] #fenceGain{accent-color:var(--spark)}
+[data-mono] #tree button:focus-visible,[data-mono] #ribbon button:focus-visible{outline:2px solid currentColor}
+[data-mono] #ribbon{background:var(--raised);border-bottom:1px solid var(--edge);box-shadow:none}
+[data-mono] #ribbon>div{padding:0 6px 15px}
+[data-mono] #ribbon>div:after{color:var(--soft);letter-spacing:.2px;text-transform:none;font-size:11px}
+[data-mono] #ribbon button{color:var(--ink);padding-inline:7px;font-size:12px;max-width:110px;gap:3px;height:52px}
+[data-mono] #ribbon button svg{width:22px;height:22px}
+[data-mono] body :is(#ribbon,#tree,nav) button svg,[data-mono] #tree details:first-child button:nth-of-type(n) svg,[data-mono] #tree summary svg{color:inherit;stroke:currentColor;fill:none}
+[data-mono] #ribbon button:is(.ico-filter,.ico-pick,.ico-maps,.ico-import,.ico-fft,.ico-export,.ico-qc) svg{color:inherit}
+[data-mono] #explorer,[data-mono] #explorer dl{background:var(--surface);border-color:var(--edge)}
+[data-mono] .dockHead{height:26px;font-size:12px;text-transform:none;letter-spacing:0}
+[data-mono] #explorer :is(dt,dd),[data-mono] #dataIdentity{border-color:color-mix(in srgb,var(--edge) 55%,var(--surface));padding:5px 9px;color:var(--soft)}
+[data-mono] #explorer dd,[data-mono] #tree summary,[data-mono] #tree button{color:var(--ink)}
+[data-mono] #tree summary{line-height:26px}
+[data-mono] #tree button{padding-block:4px}
+[data-mono] :is(#tree,#ribbon) button:hover,[data-mono] nav button:hover{background:var(--highlight);border-color:var(--accent);color:var(--ink)}
+[data-mono] #tree button.selected,[data-mono] #ribbon button.engaged,[data-mono] nav button[aria-pressed=true]{color:var(--on-active);background:var(--active);border-color:transparent;box-shadow:none;font-weight:600}
+[data-mono] main{padding:0 6px 12px}
+[data-mono] .projectStrip{min-height:27px;color:var(--ink)}
+[data-mono] #source.tag{background:none;color:var(--ink);border:none}
+[data-mono] nav.row{background:var(--canvas);margin:0;gap:2px}
+[data-mono] nav button{background:var(--raised);color:var(--ink);padding:8px 12px;font-size:12px}
+[data-mono] :is(.panel,.bar,#controls,#processing,#tools,#audit,.bench,dialog,#sections.expanded:not([hidden])){color:var(--ink);background:var(--surface);border-color:var(--edge);border-radius:1px}
+[data-mono] :is(button,input,textarea,select,article){border-radius:2px}
+[data-mono] :is(#lab,#signatures) .bench{padding:7px 9px;gap:8px}
+[data-mono] :is(.bench,.panel,#tools,#audit,dialog) :is(button,select,input,textarea){background:var(--field);border:1px solid var(--edge);color:var(--ink);font:12px "Segoe UI",Arial,sans-serif;accent-color:var(--accent)}
+[data-mono] :is(.bench,.panel,#tools,#audit,dialog) button{background:var(--action)}
+[data-mono] :is(.bench,.panel,#tools,#audit,dialog) :is(select,button):hover{background:var(--highlight);border-color:var(--accent)}
+[data-mono] :is(.bench,.panel,#tools,#audit,dialog) button.primary,[data-mono] #lab .bench button:last-child,[data-mono] #pencil[aria-pressed=true]{background:var(--active);color:var(--on-active)}
+[data-mono] :is(.bench,.panel,#tools,#audit,dialog) :is(label,small,.dim,p),[data-mono] :is(#sigDegrees,#params p,#message,#auditNote,#winShift,#winMessage,#coverage,#bin,#details,#summary){color:var(--soft)}
+[data-mono] :is(#modal input[type=file],#saved>div){background:var(--field);border-color:var(--edge)}
+[data-mono] #modal input::file-selector-button{background:var(--base);color:white}
+[data-mono] :is(#report,#audit,#quality,dialog) :is(th,td){color:var(--ink);border-color:var(--edge)}
+[data-mono] :is(#report,#audit,#quality,dialog) th{background:var(--raised)}
+[data-mono] :is(#report,#audit,#quality,dialog) tr:hover,[data-mono] #gateTable tr.currentGate{background:var(--highlight)}
+[data-mono] #quality :is(.ok,.warn){color:var(--ink)}
+[data-mono] #quality .warn{font-weight:bold}
+[data-mono] #quality .warn:before{content:"⚠ ";font-weight:400}
+[data-mono] #labError,[data-mono] #error,[data-mono] dialog .feedback{background:var(--raised);color:var(--ink);font-weight:600}
+[data-mono] #surveyLine,[data-mono] #sigInfo{background:var(--raised);color:var(--ink);border-left:none}
+[data-mono] #surveyLine strong{color:var(--ink)}
+[data-mono] :is(#sigViews,#sigLegend,#sigStats,.viewport,.vfoot,#matchRead,#previewLabel,#probe,#pairMaps,#pairMaps>div,.plots,.responses,#curve,#fft,#impulse,article,#operatorDialog #preview canvas,#operatorDialog #preview .responses,#sigViews .responses){background:var(--plot);color:white;border-color:var(--edge);outline-color:var(--edge)}
+[data-mono] #sections .plots .row small,[data-mono] #lab .vhead span,[data-mono] #sigViews .vhead span,[data-mono] article small{color:#fff}
+[data-mono] #lab .viewport :is(button,select),[data-mono] #sigLegend button{background:var(--plot);border-color:#ffffff66;color:white;color-scheme:dark}
+[data-mono] #sigStats th,[data-mono] #sigStats tr:hover{background:var(--base);color:white}
+[data-mono] #signatures p{background:var(--surface);color:var(--soft)}
+[data-mono] #signatures{background:var(--surface)}
+[data-mono] :focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media(max-width:899px){
+[data-mono] body{--rail:0}
+[data-mono] #explorer{top:112px}
+[data-mono] header{gap:5px;padding:0 4px}
+[data-mono] #ribbon button{padding-inline:5px}
+}
+}

@@ -211,7 +211,7 @@ function draw() {
         (i * w) / (n - 1),
         isFinite(a) ? H - 5 - ((H - 10) * (a - min)) / (max - min || 1) : H,
       ]),
-      colors[q],
+      getComputedStyle(el).getPropertyValue("--spark").trim() || colors[q],
       1.5,
     );
   });

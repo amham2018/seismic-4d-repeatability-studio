@@ -6,6 +6,10 @@ Import two co-registered numeric CSV matrices with identical dimensions. Rows ru
 
 Pick a trace on any section. Display gain and palette only affect rendering. The difference is shifted monitor minus baseline. Positive shifts delay the monitor. The gate controls retain the requested range. Only overlapping samples enter the comparison. Auto-align maximizes signed normalized correlation over a common interior using integer shifts up to the selected limit (1–50 samples, default 10) or a quarter of the gate, whichever is smaller. A missing, tied, nonpositive or boundary peak leaves the shift unchanged. Check the reported search range, sampled peak and overlap before interpreting the result. A shift change invalidates any previously fitted filter. Refit on a stable calibration interval.
 
+## 5.2.0 · Workspace themes
+
+Open **Themes** in the title bar to switch instantly. Marine Blue is the default for new browsers. Graphite and Deep Teal are dark single-hue alternatives. Silver provides a light neutral workspace. Workstation and Dark remain available and previously saved preferences are respected. The choice is local to this browser. Plot colors for scientific data, survey values and saved analyses are unchanged.
+
 ## 5.1.0 · Workstation update
 
 The title bar switches between Workstation and Dark. The preference stays in this browser. Existing IndexedDB projects remain in the same database. The original global gate may already have been trimmed in older saves. The requested and effective gates are recorded separately in new JSON reports.
