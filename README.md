@@ -2,12 +2,28 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## Horizon interpretation · v5.8.0
+
+Choose **Pick horizon** to open a baseline section. The Horizons panel manages independent surfaces. Create or duplicate a horizon, change its name or color, toggle visibility, or lock it. Import a CSV or use **From surface** to copy H1, H2 or the seabed onto the nearest survey samples. Keep the original surfaces for sub-sample work. Only adjacent picks are joined. Toggle **Show nodes** to inspect individual picks. Orange nodes indicate interpolated bins.
+
+| Tool | Interaction |
+| --- | --- |
+| Point (P) | Click to place or reposition a pick on one trace. |
+| Draw (D) | Drag across a section. Intermediate traces follow the stroke and the selected snap. |
+| Guided (G) | Click a baseline seed, move to preview a correlated path, then click to commit. A failed step blocks the segment. Shift-click starts a separate seed. Right-click ends the path. |
+| Erase (E) | Drag across traces to remove active picks in that range, regardless of pointer time. |
+| Track line | Extend seeds along the current section in both directions. Existing picks are preserved. Use Auto track for a volume or a preview with a guide surface. |
+
+Free, peak, trough and signed zero crossing snaps use the displayed panel. Zero crossings use the first sample after the sign change. XCOR snapping, Guided and Track line always use the baseline. Guided uses the nearest peak or trough for Free, and follows its polarity. Search and minimum correlation are adjustable. The local correlation window contains 15 samples and the step is limited by the search radius. Check before accepting results near faults and repeated wavelets.
+
+**Esc** stops editing. **Ctrl+Z** and **Ctrl+Y** undo and redo per horizon, including a full stroke or tracking pass. History holds the last 100 edits during the session. Projects retain all horizons, active selection, styling, locks and pick metadata. Older single-horizon projects open as Horizon 1. In **Set windows**, copy named horizons independently into H1, H2 or the seabed. These are snapshots. Copy again after editing to update a window.
+
 ## Horizon tracking · v5.7.0
 
 Open **Auto track** on the ribbon or in Sections. The tracker works on baseline amplitudes in a browser worker. Full 3D tracking uses sorted inline and crossline neighbors on complete rectangular surveys. Other data use acquisition order in a single section. Distances are in bins. Verify line spacing and registration first.
 
 1. **Seabed · first event** — Set From and To around the expected water bottom. Choose polarity and a detection threshold relative to each trace’s largest absolute amplitude in that gate. The earliest qualifying extremum needs at least one neighboring match within the step and correlation limits. Inspect the result for coherent noise, multiples and false first arrivals. The demos contain idealized reflectors with no independently labeled seabed.
-2. **Seeded XCOR** — Place baseline seeds with **Pick horizon** in Sections or click events in the preview section. Preview seeds remain temporary until accepted. Start on the same event on both sides of major faults. The interactive XCOR guide snaps the first seed to a local extremum and searches ±5 samples around subsequent clicks against the closest pick on the line (15 samples, minimum correlation 0.7). For automatic tracking, choose a peak, trough or either polarity. Seeds stay fixed. Select a loaded seabed, H1 or H2 to predict local dip. The maximum step then applies to the residual displacement. Missing guide picks stop propagation.
+2. **Seeded XCOR** — Place baseline seeds with **Pick horizon** in Sections or click events in the preview section. Preview seeds remain temporary until accepted. Start on the same event on both sides of major faults. The interactive XCOR guide snaps the first seed to a local extremum and searches the configured radius around subsequent clicks against the closest pick on the line (15 samples, default minimum correlation 0.75). For automatic tracking, choose a peak, trough or either polarity. Seeds stay fixed. Select a loaded seabed, H1 or H2 to predict local dip. The maximum step then applies to the residual displacement. Missing guide picks stop propagation.
 3. **Interpolate picks** — Set Max gap in bins. Opposing picks along rows, columns and diagonals support inverse-squared-span weighted interpolation. Optional local triangles fill enclosed bins from scattered picks on a 3D grid. The step limit screens excessive slopes. Fills are rounded to samples, cannot seed additional fills in the same pass, and are not measured events. Set gap to zero in the other modes to leave holes open.
 
 The tracker uses a centered, zero-mean normalized cross-correlation over twice the selected half-width plus one sample. Optional three-sample smoothing uses weights ¼, ½, ¼ before detection and correlation. Seeded propagation requires the chosen polarity and at least 20% of the source amplitude magnitude. It prioritizes strong local matches with small residual steps. Local correlation does not establish geological continuity. Repeated events can cause cycle skips and interpolation can bridge faults. Check multiple sections before use.

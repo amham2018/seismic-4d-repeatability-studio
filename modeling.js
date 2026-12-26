@@ -215,7 +215,7 @@ function updateTour(state){
 }
 function runDemo(input){
   const p=checkedModel(input);
-  if(typeof A!=="undefined"&&(!activeModel||marks.size||$("notes").value||winResult?.results[0]?.operator)
+  if(typeof A!=="undefined"&&(!activeModel||horizons.some(layer=>layer.points.size)||$("notes").value||winResult?.results[0]?.operator)
     &&!confirm("Replace the current surveys and unsaved work? Save a copy in Projects first."))return false;
   const gas=p.kind==="gas";
   const result=synthPair(p);

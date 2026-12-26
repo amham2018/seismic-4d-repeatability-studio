@@ -189,3 +189,27 @@ html[data-theme=silver]{
 #trackStatus{padding:10px 0;margin:6px 0;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
 #trackView{min-width:0}
 @media(max-width:800px){#trackLayout{grid-template-columns:1fr}#trackFields label:not([hidden]){padding:2px 0}}
+#sectionDesk{display:flex;align-items:stretch;min-width:0}
+#sectionDesk .plots{flex:1;min-width:0}
+#sectionDesk .plots canvas.pickPreview{position:absolute;pointer-events:none;z-index:2;width:0;height:0}
+#sectionDesk.isPicking .plots canvas{touch-action:none}
+#pickModes{display:flex;gap:1px}
+#pickModes button{border-radius:0}
+#tools #pickModes [aria-pressed=true],#tools #dockPicks[aria-pressed=true]{background:var(--active,#225a87);color:var(--on-active,white);box-shadow:inset 0 -2px #f7bf55}
+#pickDock{width:255px;box-sizing:border-box;border-left:1px solid var(--edge);padding:9px 10px;background:var(--surface);font-size:12px}
+#pickDock .row{gap:5px;margin:0 0 7px;flex-wrap:wrap}
+#pickDock :is(input,button,select){font-size:12px;padding:4px 6px;min-width:0;margin:0}
+#pickDock #newHorizon,#pickDock #duplicatePick{margin-left:auto}
+#pickDock #pickTint{padding:1px;width:30px;height:25px}
+#pickName,#pickSource{flex:1}
+#horizonList{max-height:150px;min-height:66px;overflow:auto;background:var(--field);border:1px solid var(--edge);margin-bottom:9px}
+.horizonRow{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:5px;padding:4px;align-items:center}
+#horizonList .horizonRow button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;background:transparent;border:0}
+#horizonList .horizonRow.selected{background:var(--active,#24527a)}
+#horizonList .selected button{color:var(--on-active,white)}
+#pickDock .pickSettings{border-block:1px solid var(--edge);padding:4px 0}
+.pickSettings label{display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+.pickSettings input[type=number]{width:68px}
+#pickTip{margin-top:8px;line-height:1.45}
+#windowDialog select[id$=Layer]{max-width:145px}
+@media(max-width:950px){#sectionDesk{display:block}#pickDock{width:100%;border:0}#pickDock .pickSettings{display:flex;gap:10px;flex-wrap:wrap}}

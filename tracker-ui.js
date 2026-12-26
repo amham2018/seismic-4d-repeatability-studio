@@ -2,6 +2,11 @@ function pickColor(kind){
   return kind==="filled"?"#ff8832":!kind||kind==="seed"?"#ffce47":"#20e6f2";
 }
 function openTracker(){
+  if(!editable()){
+    showPickDock(true);
+    $("pickTip").textContent="Select a visible, unlocked horizon or create a new one before tracking.";
+    return;
+  }
   const dialog=$("tracker"),mode=$("trackMode"),scope=$("trackScope"),guide=$("trackGuide");
   const status=$("trackStatus"),plan=$("trackPlan"),slice=$("trackSlice");
   const line=indices.slice(),isCross=axis===1,seedsInView=new Map(marks);

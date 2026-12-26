@@ -102,7 +102,7 @@ function setupDesktop(){
   });
   const groups=[
     ["Project",["Projects","folder",projects],["Import","import",()=>$("modal").showModal()],["Demo library","demos",openDemoLibrary],["North Sea","demo",()=>runDemo(preset("north"))],["Gas plume","reservoir",()=>runDemo(preset("gas"))],["Synthetic modeling","model",openModel]],
-    ["Interpretation",["4D analysis","cube",()=>show("lab")],["Window maps","maps",()=>show("windows")],["Sections","section",()=>openPanel(0)],["Pick horizon","pick",()=>{openPanel(0);togglePick(true)}],["Auto track","pick",()=>{openPanel(1);openTracker()}]],
+    ["Interpretation",["4D analysis","cube",()=>show("lab")],["Window maps","maps",()=>show("windows")],["Sections","section",()=>openPanel(0)],["Pick horizon","pick",()=>{openPanel(1);showPickDock(true);togglePick(true)}],["Auto track","pick",()=>{openPanel(1);openTracker()}]],
     ["Processing",["Wavelets","fft",()=>show("signatures")],["Set windows","gate",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("windowDialog")},"editWindows"],["1D matching operator","filter",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("operatorDialog")},"editOperator"],["Spectra","fft",()=>show("frequency")]],
     ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>exportActive()]]
   ];
@@ -118,7 +118,7 @@ function setupDesktop(){
   }
   for(const [label,...items] of [
     ["Seismic surveys",["Baseline","cube",()=>openPanel(1)],["Monitor","cube",()=>openPanel(2)],["4D difference","cube",()=>openPanel(3)]],
-    ["Interpretation",["Linked sections","section",()=>openPanel(0)],["Window maps","maps",()=>show("windows")],["Horizon picks","pick",()=>{openPanel(0);togglePick(true)}]],
+    ["Interpretation",["Linked sections","section",()=>openPanel(0)],["Window maps","maps",()=>show("windows")],["Horizon picks","pick",()=>{openPanel(1);showPickDock(true);togglePick(true)}]],
     ["Results",["Trace spectra","fft",()=>show("frequency")],["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["4D analysis","cube",()=>show("lab")],["Wavelets","fft",()=>show("signatures")]]
   ]){
     const group=document.createElement("details");

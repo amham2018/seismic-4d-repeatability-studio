@@ -4,6 +4,21 @@ function referenceLabel(w){
   return w.surface?w.surface.toUpperCase():w.relative?"Seabed":"Absolute";
 }
 function showSurfaces(){
+  refreshSources();
+  for(const id of ["bed","h1","h2"]){
+    const select=$(id+"Layer");
+    select.replaceChildren(new Option("Copy horizon…",""));
+    horizons.forEach((layer,index)=>{
+      if(layer.points.size)select.add(new Option(layer.name,index));
+    });
+    select.hidden=select.options.length===1;
+    select.onchange=()=>{
+      if(!select.value)return;
+      const layer=horizons[+select.value],times=Array.from({length:n},(_,i)=>layer.points.has(i)?time(layer.points.get(i)):null);
+      if(id==="bed")clearPicks(times);else setSurface(id,layer.name,times);
+      select.value="";
+    };
+  }
   $("bedUse").disabled=!marks.size;
   for(const id of ["h1","h2"]){
     const entry=surfaces[id];
@@ -19,7 +34,7 @@ function setSurface(id,name,times){
 }
 function setupSurfaces(){
   for(const id of ["h1","h2"]){
-    $(id+"Use").onclick=()=>setSurface(id,"Section picks",Array.from({length:n},(_,i)=>marks.has(i)?time(marks.get(i)):null));
+    $(id+"Use").onclick=()=>setSurface(id,activeHorizon.name,Array.from({length:n},(_,i)=>marks.has(i)?time(marks.get(i)):null));
     $(id+"File").onchange=async e=>{
       const file=e.target.files[0],session=priorSetup;
       e.target.value="";
@@ -129,6 +144,7 @@ function addWindow(win) {
 function clearPicks(picks = null) {
   loadId++;
   bedPicks = picks;
+  refreshSources();
   $("bed").disabled = !!picks;
   $("clearBed").hidden = !picks;
   $("pickInfo").textContent = picks
