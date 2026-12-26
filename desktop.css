@@ -99,3 +99,16 @@ nav button {flex:none;padding:7px}
 }
 @media print {#ribbon,#explorer,#statusbar,.projectStrip{display:none!important}}
 @media screen {#winOutput .responses>div{color:#dae8f5} #probe{color:#99f0de} #ribbon button svg{flex-shrink:0} #winOutput .bar{flex-wrap:wrap} #winOutput #bin{font-size:12px} #modal input[type=file]{max-width:100%} #sections .plots .row{flex-wrap:wrap} .plots .row small{margin-left:auto} #wave summary{cursor:pointer} #wave .responses{padding:10px 14px} #winOutput #wave .bar{gap:6px} #tools{border-color:var(--line)} #explorer {scrollbar-width:thin} }
+
+#operatorDialog{width:990px;max-height:95dvh;padding:16px 20px}
+#operatorDialog p{margin:7px 0;font-size:13px}
+#operatorDialog .bar{padding:7px}
+#operatorDialog .feedback{font-weight:bold}
+#operatorDialog .responses{padding:10px;gap:10px}
+#operatorDialog canvas{height:148px;cursor:crosshair}
+#matchRead,#previewLabel{padding:7px;background:#203b53;color:#edf6ff;font:12px monospace}
+#matchQC{overflow:auto}
+#matchQC :is(td,th){padding:5px 10px}
+#operatorDialog input[type=number]{width:90px}
+#operatorDialog #damping{width:68px}
+#operatorDialog #autoFit{width:auto}

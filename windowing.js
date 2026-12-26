@@ -165,3 +165,60 @@ function operatorSpectrum(taps, interval, steps = 512) {
 }
 if (typeof module !== "undefined")
   module.exports.operatorSpectrum = operatorSpectrum;
+
+
+// Pooled correlations on common complete support. Tap p delays by p-radius.
+function matchFit(a,b,ranges,shift,radius,damping,method){
+  const size=2*radius+1;
+  const cross=new Float64Array(size),auto=new Float64Array(size),power=new Float64Array(size);
+  let energy=0,count=0;
+  ranges.forEach((g,i)=>{
+    if(!g)return;
+    for(let j=g[0];j<=g[1];j++){
+      const x=a[j][i], y=b[j-shift][i];
+      energy+=x*x; count++;
+      for(let p=0;p<size;p++){
+        const v=b[j-shift+radius-p][i];
+        cross[p]+=x*v; auto[p]+=y*v; power[p]+=v*v;
+      }
+    }
+  });
+  if(!energy||!power[radius]||count<size)throw Error("Insufficient energy or samples in calculation window.");
+  const norm=(arr,e)=>Array.from(arr,(x,i)=>power[i]?x/Math.sqrt(e*power[i]):0);
+  const xc=norm(cross,energy),ac=norm(auto,power[radius]);
+  let best=radius;
+  xc.forEach((x,i)=>{if(Math.abs(x)>Math.abs(xc[best]))best=i});
+  const diag={xc,ac,best,count};
+  if(method==="mixed"||method==="symmetric")
+    return {...estimate(a,b,ranges,shift,radius,damping,method==="symmetric"),...diag};
+  const coefficients=Array(size).fill(0),d=damping/100;
+  if(method==="hilbert"){
+    if(radius<1)throw Error("Hilbert matching requires at least 3 taps.");
+    // Windowed odd Hilbert transformer. Fit direct and quadrature gains jointly.
+    const h=coefficients.map((_,p)=>{
+      const u=p-radius;
+      return u%2 ? (1+Math.cos(Math.PI*u/(radius+1)))/(Math.PI*u) : 0;
+    });
+    let hh=0;
+    ranges.forEach((g,i)=>{
+      if(!g)return;
+      for(let j=g[0];j<=g[1];j++){
+        let z=0;
+        for(let p=0;p<size;p++)z+=h[p]*b[j-shift+radius-p][i];
+        hh+=z*z;
+      }
+    });
+    const dot=v=>h.reduce((sum,t,i)=>sum+t*v[i],0);
+    const xx=power[radius]*(1+d),zz=hh+power[radius]*d,xz=dot(auto),za=dot(cross);
+    const det=xx*zz-xz*xz;
+    const direct=(cross[radius]*zz-za*xz)/det,quad=(za*xx-cross[radius]*xz)/det;
+    h.forEach((v,p)=>coefficients[p]=v*quad);
+    coefficients[radius]+=direct;
+  }else{
+    const p=method==="gain"?radius:best;
+    coefficients[p]=cross[p]/(power[p]*(1+d));
+  }
+  if(!coefficients.every(Number.isFinite))throw Error("Unstable operator. Increase damping.");
+  return {...diag,coefficients};
+}
+if(typeof module!=="undefined")module.exports.matchFit=matchFit;

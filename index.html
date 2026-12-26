@@ -4,15 +4,15 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v4.0.0</title>
-  <link rel="stylesheet" href="studio.css?v=4.0.0" />
-  <link rel="stylesheet" href="desktop.css?v=4.0.0" />
+  <title>Strata · 4D Repeatability Studio v4.1.0</title>
+  <link rel="stylesheet" href="studio.css?v=4.1.0" />
+  <link rel="stylesheet" href="desktop.css?v=4.1.0" />
 <header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v4.0.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v4.1.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
@@ -26,7 +26,7 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 4.0</h2>
+    <h2>What’s new in Strata 4.1</h2>
     <p>
       Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Export picks before switching datasets. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
@@ -112,69 +112,45 @@
         </button>
       </div>
     </dialog>
-    <dialog id="operatorDialog" class="setup">
-      <h2>1D matching operator</h2>
+    <dialog id="operatorDialog" class="setup" aria-labelledby="matchTitle">
+      <h2 id="matchTitle">1D matching  ·  Monitor → Baseline</h2>
+      <p>Choose a stable calculation window. Editing its limits also updates that analysis window on Apply. Use a separate interval to check the result.</p>
       <div class="row bar">
-        <label
-          >Fit monitor to baseline
-          <select id="train"></select
-        ></label>
+        <label>Calculation window <select id="train" required></select></label>
+        <label>Start (ms) <input type="number" step="any" id="calcStart"></label>
+        <label>End (ms) <input type="number" step="any" id="calcEnd"></label>
+        <small id="calcRef"></small>
       </div>
       <div class="row bar">
-        <label
-          >Length (taps)
-          <select id="taps">
-            <option>1</option>
-            <option>3</option>
-            <option>5</option>
-            <option selected>9</option>
-            <option>15</option>
-            <option>21</option>
-          </select></label
-        ><label
-          >Damping (%)
-          <input
-            id="damping"
-            type="number"
-            value="1"
-            min=".001"
-            max="100"
-            step="any"
-        /></label>
+        <label>Workflow <select id="phaseModel">
+          <option value="mixed">Wiener · mixed phase</option>
+          <option value="symmetric">Wiener · symmetric FIR</option>
+          <option value="lag">XCOR · delay + gain</option>
+          <option value="hilbert">Hilbert · phase + gain</option>
+          <option value="gain">Amplitude only · signed gain</option>
+        </select></label>
+        <label>Taps <select id="taps"><option>1</option><option>3</option><option>5</option><option selected>9</option><option>15</option><option>21</option><option>31</option></select></label>
+        <label>Damping (%) <input id="damping" type="number" min=".001" max="100" step="any" value="1"></label>
+        <small id="duration"></small>
       </div>
-      <small
-        >One centered FIR filter across all training traces. Use a stable
-        interval for fitting and a separate target for validation. Original
-        surveys stay unchanged.</small
-      >
-
+      <p id="methodHelp"></p>
       <div class="row bar">
-        <label
-          >Phase model
-          <select id="phaseModel">
-            <option value="mixed">Mixed phase</option>
-            <option value="symmetric">Symmetric · 0° or 180°</option>
-          </select></label
-        ><small id="duration"></small>
+        <button onclick="cancelSetup()">Cancel</button>
+        <button onclick="previewFilter()">Recalculate</button>
+        <label><input type="checkbox" checked id="autoFit"> Live preview</label>
+        <button class="push primary" onclick="applySetup()">Apply operator</button>
       </div>
-      <p class="dim">
-        The amplitude and phase spectra show the filter response from DC to
-        Nyquist. The separate bulk shift is excluded.
-      </p>
       <p role="alert" class="feedback"></p>
-      <div class="row bar">
-        <button onclick="cancelSetup()">Cancel</button
-        ><button onclick="previewFilter()">Preview response</button
-        ><button class="primary push" onclick="applySetup()">
-          Apply operator
-        </button>
-      </div>
       <div id="preview" hidden>
-        <small id="previewLabel"></small>
+        <div id="previewLabel"></div>
         <div class="responses">
+          <div>Matching wavelet · lag (ms)<canvas id="wavePreview"></canvas></div>
+          <div><span style="color:#51dfbf">XCOR</span> / <span style="color:#ffb56a">Monitor autocorrelation</span> · lag (ms)<canvas id="corrPreview"></canvas></div>
           <div>Amplitude · gain<canvas id="previewAmp"></canvas></div>
           <div>Phase · degrees<canvas id="previewPhase"></canvas></div>
         </div>
+        <div id="matchRead">Hover over a plot to inspect values.</div>
+        <div id="matchQC"></div>
       </div>
     </dialog>
     <div id="windows" hidden>
@@ -464,8 +440,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=4.0.0"></script>
-  <script src="window-ui.js?v=4.0.0"></script>
-  <script src="workbench.js?v=4.0.0"></script>
-  <script src="interpret.js?v=4.0.0"></script><script src="desktop.js?v=4.0.0"></script><script src="studio.js?v=4.0.0"></script>
+  <script src="windowing.js?v=4.1.0"></script>
+  <script src="window-ui.js?v=4.1.0"></script>
+  <script src="workbench.js?v=4.1.0"></script>
+  <script src="interpret.js?v=4.1.0"></script><script src="desktop.js?v=4.1.0"></script><script src="studio.js?v=4.1.0"></script>
 </html>
+

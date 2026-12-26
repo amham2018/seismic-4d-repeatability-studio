@@ -33,7 +33,7 @@ function syncList() {
   const prior = $("train").value;
   $("train").replaceChildren(
     new Option("Off · maps only", "off"),
-    new Option("Each window separately", "each"),
+    new Option("Select calculation window…", ""),
   );
   $("target").replaceChildren();
   Array.from($("winList").children).forEach((row, i) => {
@@ -82,6 +82,7 @@ function restoreWindows(config) {
   for (const id of ["bed", "train", "taps", "damping"])
     $(id).value = config[id];
   $("phaseModel").value = config.phase || "mixed";
+  if(!$("train").value)$("train").value="off";
   clearPicks(config.picks);
   invalidate(
     "Window times are inclusive. Traces without full window and filter coverage are excluded.",
@@ -101,7 +102,7 @@ function resetWindows() {
     windows,
     picks: null,
     bed: t0,
-    train: m >= 24 ? "0" : "off",
+    train: "off",
     taps: "9",
     damping: 1,
   });
@@ -127,6 +128,7 @@ function resetWindows() {
   };
 }
 function calculate() {
+  if(editing!==$("operatorDialog")) $("train").value="off";
   invalidate("Calculating…");
   try {
     const config = windowSettings(),
@@ -155,7 +157,7 @@ function calculate() {
       return v;
     });
     const fit = (i) =>
-      estimate(A, B, ranges[i], s, radius, damp, config.phase === "symmetric");
+      matchFit(A, B, ranges[i], s, radius, damp, config.phase);
     const shared = train === "each" || train === "off" ? null : fit(+train);
     const results = ranges.map((g, i) => {
       const operator = train === "each" ? fit(i) : shared;
@@ -384,9 +386,10 @@ function openSetup(id) {
     cancelSetup();
   };
   editing.showModal();
-  if (id === "operatorDialog" && winResult) renderPreview();
+  if (id === "operatorDialog") startMatch();
 }
 function cancelSetup() {
+  clearTimeout(fitTimer);
   editing.close();
   editing = null;
   restoreWindows(priorSetup.config);
@@ -398,7 +401,14 @@ function cancelSetup() {
   draw();
 }
 function applySetup() {
-  calculate();
+  clearTimeout(fitTimer);
+  if(editing===$("operatorDialog")){
+    if(!checkGate())return;
+    if(!winResult)calculate();
+  } else {
+    $("train").value="off";
+    calculate();
+  }
   if (!winResult) return;
   editing.close();
   editing = null;
@@ -406,11 +416,13 @@ function applySetup() {
   draw();
 }
 function previewFilter() {
+  clearTimeout(fitTimer);
+  if(!checkGate())return;
   calculate();
   if (winResult) renderPreview();
 }
 function renderPreview() {
-  const i = +$("target").value,
+  const i = +$("train").value,
     op = winResult.results[i].operator;
   if (!op) {
     editing.querySelector(".feedback").textContent = "Matching is off.";
@@ -425,6 +437,7 @@ function renderPreview() {
     op.count +
     " samples";
   plotResponse(op.coefficients, "previewAmp", "previewPhase");
+  matchPlots(op,i);
 }
 function saveResponse() {
   const result = winResult.results[+$("target").value],
@@ -502,4 +515,86 @@ function plotResponse(v, amp, phase) {
     }
     c.stroke();
   }
+}
+
+
+let fitTimer;
+function checkGate(){
+  if(!$("train").value){
+    invalidate("Select a calculation window before deriving an operator.");
+    return false;
+  }
+  return true;
+}
+function startMatch(){
+  const sel=$("train");
+  sel.value="";
+  $("autoFit").checked=true;
+  function refreshGate(){
+    const w=windowSettings().windows[Number(sel.value)];
+    for(const [id,key] of [["calcStart","start"],["calcEnd","end"]]){
+      $(id).disabled=!sel.value||sel.value==="off";
+      $(id).value=$(id).disabled?"":w[key];
+    }
+    $("calcRef").textContent=!sel.value||!w?"":w.relative?"Seabed offsets":"Absolute time";
+  }
+  function changed(e){
+    clearTimeout(fitTimer);
+    if(e?.target===sel)refreshGate();
+    if(e?.target===$("calcStart")||e?.target===$("calcEnd")){
+      const row=$("winList").children[+sel.value];
+      row.querySelector(e.target===$("calcStart")?".from":".to").value=e.target.value;
+    }
+    $("methodHelp").textContent=({
+      mixed:"Damped least squares using the monitor autocorrelation matrix and baseline–monitor cross-correlation.",
+      symmetric:"Even-symmetric Wiener filter for amplitude shaping without a time delay.",
+      lag:"Strongest absolute normalized correlation within the lag range, followed by signed gain. Positive lag delays the monitor.",
+      hilbert:"Fit direct and windowed Hilbert components jointly for approximate constant phase rotation and gain.",
+      gain:"Fit one signed scale factor without a delay. Taps set the correlation diagnostic range."
+    })[$("phaseModel").value];
+    invalidate();
+    durationLabel();
+    if(sel.value && sel.value!=="off" && $("autoFit").checked)
+      fitTimer=setTimeout(previewFilter,300);
+  }
+  $("operatorDialog").oninput=changed;
+  refreshGate();
+  changed();
+}
+function matchPlots(op,index){
+  const v=op.coefficients,r=(v.length-1)/2;
+  const num=x=>Number.isFinite(x)?+x.toPrecision(5):"—";
+  $("previewLabel").textContent+=" · Peak |XCOR| at "+fmt((op.best-r)*dt)+" ms, r = "+num(op.xc[op.best])+" · Separate shift "+fmt(s*dt)+" ms";
+  $("matchRead").textContent="Hover over a plot to inspect values.";
+  const spectrum=operatorSpectrum(v,dt);
+  for(const id of ["previewAmp","previewPhase"]){
+    $(id).onpointermove=e=>{
+      const [f,g,p]=spectrum[Math.round(512*clamp((e.offsetX-49)/(e.currentTarget.clientWidth-79),0,1))];
+      $("matchRead").textContent=num(f)+" Hz   ·   Gain "+num(g)+"   ·   Phase "+num(p)+"°";
+    };
+  }
+  for(const id of ["wavePreview","corrPreview"]){
+    const wave=id==="wavePreview", [c,w,H]=context($(id)),scale=wave?Math.max(...v.map(Math.abs))||1:1;
+    const x=i=>42+(w-59)*(i+.5)/v.length,y=a=>12+(H-40)*(1-a/scale)/2;
+    c.textAlign="right";
+    for(const z of [-scale,0,scale]){
+      line(c,[[42,y(z)],[w-17,y(z)]],"#52677c");
+      c.fillText(num(z),38,y(z)+4,36);
+    }
+    c.textAlign="center";
+    v.forEach((a,i)=>{
+      if((i-r)%Math.max(1,Math.ceil(48*v.length/(w-59)))===0)c.fillText(fmt((i-r)*dt),x(i),H-9);
+      if(wave)line(c,[[x(i),y(0)],[x(i),y(a)]],a>=0?colors[0]:colors[1],Math.min(9,w/v.length*.42));
+    });
+    if(!wave)[op.ac,op.xc].forEach((values,q)=>{
+      line(c,values.map((z,i)=>[x(i),y(z)]),colors[1-q],2);
+      values.forEach((z,i)=>{c.fillStyle=colors[1-q];c.fillRect(x(i)-2,y(z)-2,4,4)});
+    });
+    $(id).onpointermove=e=>{
+      const i=clamp(Math.floor((e.offsetX-42)*v.length/(w-59)),0,v.length-1);
+      $("matchRead").textContent=fmt((i-r)*dt)+" ms   ·   Tap "+num(v[i])+"   ·   XCOR "+num(op.xc[i])+"   ·   Auto "+num(op.ac[i]);
+    };
+  }
+  $("matchQC").innerHTML="<table><tr><th>Window</th><th>NRMS % before → after</th><th>Correlation before → after</th></tr>"+
+    winResult.results.map(({pooled:[a,b]},i)=>"<tr><td>W"+(i+1)+(index===i?" · calculation":" · comparison")+"</td><td>"+num(a[0])+" → "+num(b[0])+"</td><td>"+num(a[2])+" → "+num(b[2])+"</td></tr>").join("")+"</table>";
 }
