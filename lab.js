@@ -303,7 +303,7 @@ function scienceRecord(){
 }
 function saveRecord(){
   const {i,post,attr,lo,hi,cut,radius,rows,sorted}=labState;
-  const record={version:"5.0.0",created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
+  const record={version:"5.0.1",created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
     samples:m,traces:n,geometry:grid.volume?"ordinal IL/XL":"trace order",...scienceRecord(),displayWindow:i+1,referenceWindow:labState.reference?labState.refIndex+1:null,
     stage:post?"filtered":"before FIR",attribute:attr,mapLimits:[lo,hi],valid:sorted.length,
     xcor:{positive:"monitor later",radiusSamples:radius,minPeak:cut,minimumInterior:8,ambiguityTolerance:.02,

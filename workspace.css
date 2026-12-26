@@ -85,3 +85,18 @@ body:has(#signatures:not([hidden])) :is(#processing,#cards,#summary){display:non
 @media(max-width:899px){body{--rail:0px}#explorer{top:114px}#sigStats :is(td,th){font-size:10px;padding:6px 4px}#sigViews .vhead span{margin-left:0}}
 }
 @media print{#signatures{display:none!important}}
+@media screen{
+#sigLegend{padding:6px 10px;flex-wrap:wrap;background:#101e2c}
+#sigLegend label{color:#51dfbf;cursor:pointer}
+#sigLegend label:nth-child(2){color:#ffb56a}
+#sigLegend label:nth-child(3){color:#b19aff}
+#sigLegend input{vertical-align:middle;accent-color:currentColor}
+#waveRow:has(#sigOperator:not([hidden])){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:5px}
+#waveRow>div{min-width:0}
+#sigViews #waveRow canvas{height:clamp(186px,24vh,310px)}
+#sigViews .responses canvas{height:clamp(145px,19vh,270px)}
+#sigViews .responses{padding:8px 12px}
+body #ribbon button svg,body nav button svg{color:#9ac8ea}
+body #ribbon button.ico-qc svg,body #ribbon button.ico-export svg{color:#60dfc4}
+@media(max-width:1080px){#waveRow:has(#sigOperator:not([hidden])){display:block}}
+}

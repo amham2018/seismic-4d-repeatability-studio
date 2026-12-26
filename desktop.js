@@ -96,6 +96,7 @@ function updateDesktop(flagged){
   $("readTime").textContent=fmt(time(l))+" – "+fmt(time(h))+" ms    |    Shift "+fmt(s*dt)+" ms    |    "+flagged+" flagged";
   properties("props",[["Traces",n.toLocaleString()],["Samples",m.toLocaleString()],["Interval",dt+" ms"],["Start",fmt(t0)+" ms"],["End",fmt(time(m-1))+" ms"]]);
   properties("live",[[grid.volume?"IL / XL":"Trace",grid.volume?keys[k]:k+1],["Global NRMS",Number.isFinite(stats[k][0])?stats[k][0].toFixed(2)+"%":"—"],["Global r",Number.isFinite(stats[k][2])?stats[k][2].toFixed(3):"—"]]);
+  if(view==="signatures")$("readTime").textContent="Statistical estimate · Assumed phase "+$("sigPhase").value+"°";
   if(view==="lab"&&winResult&&labState){
     const z=labState.rows[k];
     $("readTime").textContent="W"+(labState.i+1)+"   |   Shift "+fmt(s*dt)+" ms   |   "+(labState.post?"Matched":"Before FIR");

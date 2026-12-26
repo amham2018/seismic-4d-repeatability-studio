@@ -78,6 +78,9 @@ function drawSignatures(){
     $("sigExport").disabled=false;
     $("sigDegrees").textContent=phase+"°";
     msg.textContent=count.toLocaleString()+" trace pairs  ·  "+size+" samples per trace  ·  "+2*r*dt+" ms nominal span  ·  "+(op?"W"+(+winResult.config.train+1)+" FIR applied to monitor estimate":"Select 1D matching operator for a filtered comparison");
+    const toggles=[...document.querySelectorAll("#sigLegend input")];
+    toggles[2].parentElement.hidden=!op;
+    if(!toggles.slice(0,waves.length).some(t=>t.checked))toggles[0].checked=true;
     $("sigOperator").hidden=!op;
     if(op)drawWavelet("sigImpulse",op);
     const specs=series.map(w=>operatorSpectrum(w,dt));
@@ -114,6 +117,7 @@ function drawSignatures(){
         ctx.fillText(shortNum(start+j*step),X(j),H-12,55);
       }
       sets.forEach((w,q)=>{
+        if(!toggles[q].checked)return;
         ctx.strokeStyle=colors[q];ctx.lineWidth=1.9;ctx.beginPath();
         let last=null;
         const sub=id==="sigWave"?12:1;

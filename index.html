@@ -4,16 +4,16 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v5.0.0</title>
-  <link rel="stylesheet" href="studio.css?v=5.0.0" />
-  <link rel="stylesheet" href="desktop.css?v=5.0.0" />
-<link rel="stylesheet" href="lab.css?v=5.0.0" />
-<link rel="stylesheet" href="workspace.css?v=5.0.0"><header>
+  <title>Strata · 4D Repeatability Studio v5.0.1</title>
+  <link rel="stylesheet" href="studio.css?v=5.0.1" />
+  <link rel="stylesheet" href="desktop.css?v=5.0.1" />
+<link rel="stylesheet" href="lab.css?v=5.0.1" />
+<link rel="stylesheet" href="workspace.css?v=5.0.1"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v5.0.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v5.0.1 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
@@ -87,11 +87,12 @@
  </div>
  <div id="sigInfo" role="status"></div>
  <div id="sigViews">
-  <div class="vhead"><b>Statistical wavelets · time (ms)</b><span id="sigRead">Hover to inspect amplitudes</span></div>
-  <canvas id="sigWave"></canvas>
+  <div class="row" id="sigLegend" onchange="drawSignatures()"><label><input type="checkbox" checked> Baseline</label><label><input type="checkbox" checked> Monitor</label><label><input type="checkbox" checked> Filtered monitor</label><button class="push" onclick="$('editOperator').click()">1D matching</button></div>
+  <div id="waveRow"><div><div class="vhead"><b>Statistical wavelets · time (ms)</b><span id="sigRead">Hover to inspect amplitudes</span></div>
+  <canvas id="sigWave"></canvas></div>  <div id="sigOperator"><div class="vhead"><b>Matching operator · ms</b><span>FIR samples</span></div><canvas id="sigImpulse"></canvas></div></div>
   <table id="sigStats"></table>
   <div class="responses"><div>Amplitude · relative / Hz<canvas id="sigAmp"></canvas></div><div>Phase · degrees / Hz<canvas id="sigAngle"></canvas></div></div>
-  <div id="sigOperator"><div class="vhead"><b>Matching operator · time (ms)</b><span>Actual filter coefficients</span></div><canvas id="sigImpulse"></canvas></div>
+
  </div>
  <p>Estimates assume approximately white reflectivity. Mean removal and a Hann taper precede RMS spectral averaging. A common peak normalizes both wavelets. Phase is assumed, not recovered from the seismic. The filtered estimate is the monitor estimate convolved with the FIR. Bulk shift is excluded. Phase is hidden below 1% of maximum spectral amplitude.</p>
 </div>
@@ -528,9 +529,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=5.0.0"></script>
-  <script src="window-ui.js?v=5.0.0"></script>
-  <script src="workbench.js?v=5.0.0"></script>
-  <script src="interpret.js?v=5.0.0"></script><script src="desktop.js?v=5.0.0"></script><script src="science.js?v=5.0.0"></script><script src="lab.js?v=5.0.0"></script><script src="signature.js?v=5.0.0"></script><script src="studio.js?v=5.0.0"></script>
+  <script src="windowing.js?v=5.0.1"></script>
+  <script src="window-ui.js?v=5.0.1"></script>
+  <script src="workbench.js?v=5.0.1"></script>
+  <script src="interpret.js?v=5.0.1"></script><script src="desktop.js?v=5.0.1"></script><script src="science.js?v=5.0.1"></script><script src="lab.js?v=5.0.1"></script><script src="signature.js?v=5.0.1"></script><script src="studio.js?v=5.0.1"></script>
 </html>
 
