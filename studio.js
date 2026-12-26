@@ -69,6 +69,8 @@ function loadPair(a, b, d, t, name, model = null) {
   resetLab();
   resetWindows();
   if(model?.kind==="gas")configureGas();
+  const demoInfo=model&&demoEntry(model);
+  if(demoInfo)$("attribute").value=demoInfo.attr;
   projectName = name;
   if (grid.volume)
     $("trace").value =
@@ -76,6 +78,18 @@ function loadPair(a, b, d, t, name, model = null) {
       grid.lines[Math.floor(grid.il.length / 2)][
         Math.floor(grid.xl.length / 2)
       ];
+  if(model?.pattern){
+    // Put the initial probe on the strongest part of the modeled footprint.
+    const {nx,ny}=shape(model);
+    let best=-1;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=i/nx,y=j/ny;
+      const score=targetWeight(model,x,y)-.001*((x-.5)**2+(y-.5)**2);
+      if(score>best){best=score;$("trace").value=j*nx+i+1}
+    }
+  }else if(model?.kind==="north"&&model.demoId){
+    $("trace").value=Math.round(model.cy*.48)*80+Math.round(model.cx*.80)+1;
+  }
   full();
   show("lab");
 }
@@ -668,5 +682,8 @@ setupDesktop();
 initLab();
 initInterpretation();
 initialize();
-runDemo(preset(new URLSearchParams(location.search).get("demo")==="gas"?"gas":"north"));
+setupDemoLibrary();
+const requestedDemo=new URLSearchParams(location.search).get("demo");
+runDemo(catalog.find(item=>item.id===requestedDemo)?.params||preset("north"));
+if(requestedDemo==="library")openDemoLibrary();
 

@@ -2,6 +2,16 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## Demo library · v5.4.0
+
+[Browse 134 editable synthetic surveys](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=library) or choose **Project → Demo library**. Search by shape or effect, then preview the prescribed change, copy a direct link, load a pair or choose **Edit model**. Save current work in Projects before switching surveys.
+
+The library includes the original North Sea and gas plume models, 12 North Sea repeatability exercises and 120 reservoir cases. Compare the same 20 footprints under gas injection, water replacement, thermal softening, compaction, density change alone and polarity reversal. Try [braided channels](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=gas-braid) or [annular compaction](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=compact-ring). Positive Δt means a later monitor arrival. Full-strength Δt describes the maximum prescribed change at unit weight. Local shifts vary across the footprint. Compare the deeper W3 window with W1 to check the shift.
+
+These are illustrative acoustic models with prescribed velocity, density and thickness changes. The labels describe idealized scenarios. No field observations or dynamic fluid-flow calculations are involved.
+
+## Survey input
+
 Import two co-registered numeric CSV matrices with identical dimensions. Rows run from earliest to latest time and columns are traces in matching order. Omit headers, coordinates and blank cells. Enter the shared sample interval and first time in milliseconds. For SEG-Y use two fixed-length, big-endian revision 0 or 1 sections (formats 1, 2, 3, 5, 8). Sampling comes from the binary header and time origin from trace delay. Rev 1 inline and crossline headers are checked in order when present. Verify registration independently. No coordinate transformation, resampling or trace weighting is applied. Maximum 48 MB and 2 million amplitudes per section.
 
 Pick a trace on any section. Display gain and palette only affect rendering. The difference is shifted monitor minus baseline. Positive shifts delay the monitor. The gate controls retain the requested range. Only overlapping samples enter the comparison. Auto-align maximizes signed normalized correlation over a common interior using integer shifts up to the selected limit (1–50 samples, default 10) or a quarter of the gate, whichever is smaller. A missing, tied, nonpositive or boundary peak leaves the shift unchanged. Check the reported search range, sampled peak and overlap before interpreting the result. A shift change invalidates any previously fitted filter. Refit on a stable calibration interval.

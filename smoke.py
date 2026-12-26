@@ -137,4 +137,13 @@ with sync_playwright() as p:
  t.click('#generate')
  assert t.evaluate('activeModel.loss===75 && n===3840')
  assert not t.is_visible('#gasTour')
+ t.click('#ribbon .ico-demos')
+ assert t.locator('#demoRows button').count()==134
+ t.select_option('#demoGroup','Compaction')
+ t.fill('#demoSearch','ring')
+ t.click('button[value=compact-ring]')
+ t.click('#editDemo')
+ t.click('#generate')
+ t.click('#gasTour button:last-of-type')
+ assert t.evaluate('activeModel.thinning===8 && labState.values[k]<-3')
  assert not errors,errors

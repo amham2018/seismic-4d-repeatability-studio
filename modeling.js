@@ -15,8 +15,9 @@ const modelFields={
     ["thickness","Sand thickness (m)",84,35,95],
     ["vp","Baseline Vp (m/s)",3000,2700,3400],
     ["rho","Baseline density (g/cm³)",2.25,2,2.5],
-    ["drop","Peak Vp loss (%)",16,0,20],
-    ["densityDrop","Peak density loss (%)",5,0,12],
+    ["drop","Vp loss (%)",16,-15,20],
+    ["densityDrop","Density loss (%)",5,-12,12],
+    ["thinning","Layer thinning (%)",0,0,12],
     ["hz","Ricker frequency (Hz)",32,20,55],
     ["fault","Fault offset (ms)",14,0,22],
     ["cx","Plume center X (%)",50,25,65],
@@ -33,12 +34,19 @@ function preset(kind){
 function checkedModel(input){
   if(!["north","gas"].includes(input?.kind))throw Error("Choose a Strata synthetic model.");
   const p={kind:input.kind};
+  if(input.demoId&&catalog.some(row=>row.id===input.demoId&&row.params.kind===p.kind))p.demoId=input.demoId;
+  if(p.kind==="gas"&&input.pattern){
+    if(!Object.hasOwn(catalogAPI.footprints,input.pattern))throw Error("Unknown footprint.");
+    p.pattern=input.pattern;
+  }
   for(const [key,label,,min,max] of modelFields[p.kind]){
-    const v=input[key];
+    const v=key==="thinning"&&input[key]===undefined?0:input[key];
     if(!Number.isFinite(v)||v<min||v>max||(key==="seed"&&!Number.isInteger(v)))
       throw Error(label+" must be "+min+" to "+max+(key==="seed"?" (integer).":"."));
     p[key]=v;
   }
+  if(p.demoId&&Object.entries(demoEntry(p).params).some(([key,value])=>p[key]!==value))
+    delete p.demoId;
   return p;
 }
 function shape(p){
@@ -48,6 +56,7 @@ function shape(p){
 function targetWeight(p,x,y){
   const dx=(x-p.cx/100)*100/p.extent,dy=(y-p.cy/100)*100/p.extent;
   if(p.kind==="north")return Math.exp(-(dx*dx/.032+dy*dy/.053));
+  if(p.pattern)return catalogAPI.footprintWeight(p.pattern,dx,dy);
   // Connected lobes in a sinuous sand body, confined by a sealing fault.
   const v=dy+.13*Math.sin(10*dx)-.12*dx;
   const lobes=Math.exp(-((dx/.235)**2+(v/.122)**2))+
@@ -59,7 +68,7 @@ function targetWeight(p,x,y){
 function gasPhysics(p,w){
   const vp=p.vp*(1-w*p.drop/100),rho=p.rho*(1-w*p.densityDrop/100);
   const z=vp*rho,shale=7200;
-  return {twt:2000*p.thickness/vp,top:(z-shale)/(z+shale)};
+  return {twt:2000*p.thickness*(1-w*(p.thinning||0)/100)/vp,top:(z-shale)/(z+shale)};
 }
 function synthPair(input){
   const p=checkedModel(input);
@@ -121,7 +130,17 @@ function synthPair(input){
   }
   return {a,b,keys,first};
 }
-if(typeof module!=="undefined")module.exports={preset,synthPair,gasPhysics,targetWeight,checkedModel};
+if(typeof module!=="undefined"){
+  const {makeCatalog}=require("./catalog");
+  module.exports={preset,synthPair,gasPhysics,targetWeight,checkedModel,makeCatalog};
+}
+const catalogAPI=typeof module!=="undefined"?require("./catalog"):{footprints,footprintWeight,makeCatalog};
+const catalog=catalogAPI.makeCatalog(preset);
+function demoEntry(p){return catalog.find(row=>row.id===p.demoId)}
+function modelName(p){
+  const item=demoEntry(p);
+  return item?item.group+" · "+item.name:p.pattern?footprints[p.pattern][0]:p.kind==="gas"?"Gas plume reservoir":"North Sea model";
+}
 
 const gasGates=[[1440,1630],[1660,1848],[1880,2064]];
 function configureGas(){
@@ -144,7 +163,8 @@ function updateTour(state){
   bar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===state.i&&
     (i===2?state.attr==="relative"&&state.refIndex===0:state.attr==="residual")));
   const max=gasPhysics(activeModel,1).twt-gasPhysics(activeModel,0).twt;
-  $("gasNote").textContent="Modeled peak delay "+max.toFixed(2)+" ms · W3 compares against W1";
+  $("tourName").textContent=activeModel.pattern?footprints[activeModel.pattern][0]:"Gas plume";
+  $("gasNote").textContent="Full-strength Δt "+max.toFixed(2)+" ms · W3 compares against W1";
 }
 function runDemo(input){
   const p=checkedModel(input);
@@ -153,7 +173,7 @@ function runDemo(input){
   const gas=p.kind==="gas";
   const result=synthPair(p);
   keys=result.keys;
-  sourceInfo=gas?"Synthetic · Gas plume · "+p.thickness+" m sand · "+p.hz+" Hz":
+  sourceInfo=gas?"Synthetic · "+modelName(p)+" · "+p.thickness+" m sand · "+p.hz+" Hz":
     "Synthetic · regular IL/XL grid · nominal monitor delay "+p.lag+" ms";
   $("lagRadius").value="4";
   $("minPeak").value="0.7";
@@ -161,16 +181,22 @@ function runDemo(input){
   $("fenceGain").value=1;
   $("clipMap").value="robust";
   $("palette").selectedIndex=0;
-  loadPair(result.a,result.b,2,result.first,gas?"Gas plume reservoir":"North Sea model",p);
+  loadPair(result.a,result.b,2,result.first,modelName(p),p);
   document.querySelector("main").scrollTop=0;
   return true;
 }
 function readModel(){
   const kind=$("scenario").value;
-  return checkedModel({kind,...Object.fromEntries(modelFields[kind].map(([key])=>[key,$("model-"+key).valueAsNumber]))});
+  const pattern=kind==="gas"?$("footprintType").value:"";
+  return checkedModel({kind,pattern,demoId:$("scenario").dataset.recipe,...Object.fromEntries(modelFields[kind].map(([key])=>[key,$("model-"+key).valueAsNumber]))});
 }
 function fillModel(p){
   $("scenario").value=p.kind;
+  $("scenario").dataset.recipe=p.demoId||"";
+  $("footprintLabel").hidden=p.kind!=="gas";
+  $("footprintType").replaceChildren(new Option("Original plume",""),...Object.entries(footprints).map(([id,[name]])=>new Option(name,id)));
+  $("footprintType").value=p.pattern||"";
+  $("footprintType").onchange=()=>{$("scenario").dataset.recipe="";previewModel()};
   const fields=modelFields[p.kind].map(([key,text,,min,max])=>{
     const label=document.createElement("label"),el=document.createElement("input");
     el.type="number";el.min=min;el.max=max;el.step=key==="seed"?1:"any";
@@ -199,10 +225,10 @@ function previewModel(){
   c.fillText("XL →   IL ↓",12,21);c.fillText("Dark 0   /   Light 1",12,228);
   const gas=p.kind==="gas",x=gas?gasPhysics(p,0):null,y=gas?gasPhysics(p,1):null;
   $("modelRead").textContent=gas?"Top reflection "+x.top.toFixed(3)+" → "+y.top.toFixed(3)+
-    "   ·   Peak pushdown "+(y.twt-x.twt).toFixed(2)+" ms":
+    "   ·   Full-strength Δt "+(y.twt-x.twt).toFixed(2)+" ms":
     "Peak loss "+p.loss+"%   ·   Extra delay "+p.delay+" ms";
   $("modelMethod").textContent=(gas?
-    "A shale-bounded sand with a fault-limited plume. Top and base amplitudes use normal-incidence impedance contrast. Two-way time is 2 × thickness / Vp. The deeper events inherit the delay. This is an illustrative acoustic model.":
+    "Shale-bounded sand. Negative losses increase Vp or density. Thinning reduces monitor thickness. Top and base amplitudes use impedance contrast. Deeper arrivals shift by the change in two-way time (2 × thickness / Vp).":
     "Ricker pulses follow folded, faulted horizons. An elliptical target near 1.6 s changes the monitor amplitude and time. Set regional delay and delay variation to zero to isolate the target.")+
     " First sample "+first+" ms. Noise is relative to the preset. Zero removes it.";
 }
@@ -225,11 +251,11 @@ function openModel(){
         const p=readModel();
         if(id==="generate"){if(runDemo(p))modal.close();return}
         if(id==="saveModel"){
-          download(p.kind+"-model.json",JSON.stringify({...p,version:releaseVersion,...shape(p),dt:2},null,2),"application/json");
+          download((p.demoId||p.kind)+"-model.json",JSON.stringify({...p,version:releaseVersion,...shape(p),dt:2},null,2),"application/json");
           return;
         }
         const pair=synthPair(p),base=id==="baseOut";
-        download(p.kind+(base?"-baseline":"-monitor")+".csv",
+        download((p.demoId||p.kind)+(base?"-baseline":"-monitor")+".csv",
           (base?pair.a:pair.b).map(row=>row.join(",")).join("\n"),"text/csv");
       }catch(err){$("modelError").textContent=err.message}
     };

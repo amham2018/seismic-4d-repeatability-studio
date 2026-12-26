@@ -121,3 +121,38 @@ html[data-theme=silver]{
 #modelDialog small{display:block;line-height:1.45}
 @media(max-width:720px){#modelLayout{grid-template-columns:1fr}#modelInputs input{max-width:36%}#gasNote{margin-left:0}}
 }
+@media screen{
+#demoLibrary{width:940px;max-width:96vw;max-height:96dvh;padding:15px;overflow:auto;font-size:13px}
+#demoLibrary h2{margin:0}
+#demoFilters{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:10px 0}
+#demoFilters :is(input,select){min-width:0;margin:0;height:32px}
+#demoBrowser{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);gap:16px;margin:0 0 10px}
+#demoRows{height:clamp(340px,63dvh,580px);overflow:auto;position:relative;scrollbar-width:thin;border:1px solid var(--edge)}
+#demoRows button{display:flex;align-items:center;width:100%;justify-content:space-between;text-align:left;gap:7px;padding:9px;background:var(--surface);color:var(--ink);border:0;border-bottom:1px solid var(--edge);border-radius:0;font-weight:600}
+#demoRows button span{font-weight:400;font-size:11px}
+#demoRows button:hover{background:var(--raised,#dceafa)}
+#demoRows button[aria-pressed=true]{background:var(--active,#206294);color:var(--on-active,white)}
+#demoDetail{min-width:0}
+#demoType,#demoLegend,#demoCount{font-size:12px}
+#demoPlan{margin:9px 0 2px;width:100%;display:block;height:clamp(140px,23vh,245px);background:#102448}
+#demoDetail p{font-size:13px;margin:10px 0;min-height:3em}
+#demoDetail dl{display:grid;grid-template-columns:1fr auto 1fr auto;gap:1px;border-block:1px solid var(--edge);padding:5px 0;margin:8px 0 14px}
+#demoProperties :is(dt,dd){padding:3px 5px;margin:0;font-size:12px}
+#demoProperties dd{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+#demoDetail .row{gap:6px;flex-wrap:wrap}
+#demoLink{color:inherit}
+#demoLibrary .primary{background:var(--active,#1265a5);color:var(--on-active,white)}
+#footprintLabel:not([hidden]){display:block;margin:0 0 10px}
+#demoLibrary [hidden]{display:none!important}
+[data-theme=workstation] #demoLibrary{--raised:#d5e8fb}
+@media(max-width:770px){
+#demoLibrary{padding:10px}#demoBrowser{display:block}
+#demoRows{height:24dvh;margin-bottom:10px}
+#demoFilters{grid-template-columns:minmax(0,1fr) auto}
+#demoSearch{grid-column:1/-1}
+#demoDetail dl{grid-template-columns:1fr auto}
+#demoRows button{white-space:normal}
+#demoRows button span{text-align:right}
+#demoDetail .push{margin-left:0}
+}
+}
