@@ -427,6 +427,14 @@ async function listLocal() {
         if (p.windows) restoreWindows(p.windows);
         update();
         restoreAnalysis(p.analysis);
+        if(p.wavelet){
+          for(const key of ["sigScope","sigSpan","sigPhase"])$(key).value=p.wavelet[key];
+          signatureCache=null;
+          if(winResult){
+            $("sigGate").replaceChildren(...winResult.config.windows.map((w,i)=>new Option(gateName(w,i),i)));
+            $("sigGate").selectedIndex=clamp(p.wavelet.window,0,winResult.results.length-1);
+          }
+        }
         show(p.view === "volume" ? "windows" : p.view);
         $("library").close();
       } catch (e) {
@@ -468,6 +476,7 @@ async function saveLocal() {
       view,
       windows: windowSettings(),
       analysis: saveAnalysis(),
+      wavelet:waveletSettings(),
       zoomed,
       created: Date.now(),
       values: Object.fromEntries(fields.map((id) => [id, $(id).value])),

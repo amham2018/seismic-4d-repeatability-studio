@@ -1,0 +1,87 @@
+@media screen{
+:root{color-scheme:dark;--surface:#13202e;--raised:#1a2a3b;--edge:#304459;--ink:#e5edf5;--soft:#a3b6ca;--accent:#56dfc5}
+body{--line:var(--edge);--mint:var(--accent);--muted:var(--soft);background:#080f18;color:var(--ink);font:13px "Segoe UI",system-ui,sans-serif;grid-template-rows:40px 74px minmax(0,1fr) 25px;--rail:214px}
+body.closed{--rail:0}
+header{height:40px;background:#0b141f;box-shadow:inset 0 -1px #283b50;padding:0 14px}
+header strong{font-weight:650;font-size:19px;letter-spacing:-.5px}
+header .wide,#docTitle{color:#b6cadc}
+header .release{color:var(--accent)}
+#ribbon{background:#152231;box-shadow:inset 0 -1px #324253;padding:0 8px;gap:4px}
+#ribbon>div{border-color:var(--edge);padding:0 7px 14px}
+#ribbon>div:after{color:#93a8bb;font:10px "Segoe UI",sans-serif;letter-spacing:1.25px;text-transform:uppercase}
+#ribbon button{height:50px;font-size:11px;color:#d6e2ee;min-width:61px;gap:4px;max-width:105px;line-height:12px}
+#ribbon svg{width:20px;height:20px}
+#ribbon button svg,#tree button svg,nav button svg{color:#86bfe8}
+#ribbon button:is(.ico-import,.ico-maps,.ico-fft) svg,#tree button.ico-fft svg{color:var(--accent)}
+#ribbon button:is(.ico-filter,.ico-pick) svg{color:#f0bc77}
+#ribbon button:hover,#tree button:hover,#ribbon button.engaged,header button:hover{background:#223b50;border-color:#42607b;color:white}
+#ribbon button.engaged{border-color:#326465;background:#153a40}
+#explorer{background:#101c29;border-color:#2d4053}
+.dockHead{height:30px;letter-spacing:1.2px;text-transform:uppercase;font-size:10px;background:#1b2a3b;color:#c5d6e7;border-color:#293a4e}
+#dataIdentity{font-size:11px;line-height:1.55;color:#95b0c6;padding:9px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#tree{padding:5px 6px 10px}
+#tree summary{font-size:12px;color:#d5e1ed;line-height:29px}
+#tree button{color:#b5c9dc;font-size:12px;padding-block:5px}
+#tree button.selected{background:#173b42;border-color:transparent;color:#72f3da;box-shadow:inset 3px 0 var(--accent)}
+#tree details:first-child button:nth-of-type(2) svg{color:#ffb56a}
+#tree details:first-child button:nth-of-type(3) svg{color:#b19aff}
+#explorer dl{background:#101c29}
+#explorer :is(dt,dd){border-color:#253547;padding:6px 10px;font-size:11px}
+#explorer dd{font:12px ui-monospace,monospace;text-align:right;color:#daeaf9}
+#explorer dt{color:#95b0c6}
+#statusbar{background:#142a38;border-top:1px solid #2a4958;font-size:11px;color:#c5dfed}
+main{padding:0 8px 12px}
+.projectStrip{min-height:32px;color:#b7c8d9}
+#source.tag{background:#183543;color:#92e8db;padding:3px 8px;border:1px solid #2b5462;font-size:11px}
+nav.row{gap:2px;background:#0b1420;border-bottom:1px solid var(--edge);margin-bottom:6px}
+nav button,nav button[aria-pressed=true]{border-radius:0;background:#132131;color:#a6bed4;border:0;padding:10px 12px}
+nav button[aria-pressed=true]{background:#203447;box-shadow:inset 0 -2px var(--accent);color:white}
+nav button[aria-pressed=true] svg{color:var(--accent)}
+button,select,input,textarea,#lab .viewport :is(select,button){font-family:inherit;color:var(--ink);border:1px solid #3b5065;background:#1c3042;border-radius:4px;accent-color:var(--accent)}
+button:hover,nav button:hover,select:hover{background:#28455d;border-color:#577696;color:white}
+button.primary,#lab .bench button:last-child{background:var(--accent);color:#062825;border:1px solid transparent;font-weight:600}
+button.primary:hover{background:#9feedd}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #78e8d5}
+.panel,.bar,#tools,#processing,.row#controls,#audit,.bench,dialog,#sections.expanded:not([hidden]){background:var(--surface);border-color:#2a4054;color:var(--ink)}
+#winShift,#bin,#winMessage,#params p,#message,.bench label,.dim,label,small,#auditNote{color:#abc0d3}
+#labError,.feedback,#error,.warn{color:#ffc689;background:transparent}
+#labError{background:#33291b}
+#lab .bench,.bench{padding:9px 10px;gap:10px;flex-wrap:wrap}
+.bench label{font-size:11px}
+#lab .bench :is(select,button),.bench :is(select,button){min-height:29px}
+#surveyLine,#sigInfo{background:#102c35;color:#c9e0e7;padding:8px 12px;font-size:12px;border-left:2px solid var(--accent)}
+.labGrid{gap:6px;padding:6px 0;background:transparent}
+.viewport{outline:1px solid #253b4f;outline-offset:-1px}
+.vhead,.plots .row,#pairMaps b{background:#18293b;color:#deeaf6}
+.plots .row{padding:6px}
+.vfoot,#matchRead,#previewLabel{color:#b7d3de;background:#142838}
+th,td{border-color:#2a3e51}
+th{background:#203346;color:#b6cde0;font-size:12px}
+tr:hover,#gateTable tr.currentGate{background:#1b3845}
+td{font-size:12px}
+dialog{border:1px solid #485e75;border-radius:8px;box-shadow:0 24px 100px #01071099}
+dialog::backdrop{background:#030912b8}
+dialog h2{font-size:17px;font-weight:550;margin-bottom:9px}
+dialog p{line-height:1.55}
+#modal{width:620px;max-width:94vw}
+#modal input[type=file]{width:100%;padding:12px;border:1px dashed #53718c;background:#0e1b2a}
+#modal input::file-selector-button{background:#224159;color:#def1fa;border:0;padding:7px 13px;border-radius:4px;margin-right:12px}
+#operatorDialog #preview .responses{background:#0a1622}
+#operatorDialog #preview .responses>div{color:#c7d7e5}
+#operatorDialog #preview canvas{background:#0a1622;height:clamp(135px,18vh,235px)}
+#sigViews,#signatures{background:#0c1927}
+#sigViews canvas{height:clamp(170px,25vh,330px);width:100%;cursor:crosshair}
+#sigViews #sigWave{height:clamp(205px,28vh,390px)}
+#sigViews .responses{background:#0c1927;border-top:1px solid #304356}
+#sigStats{background:#142335}
+#signatures p{padding:10px 15px;color:#9fb7cc;line-height:1.6}
+#signatures .bench label:has(output){grid-template-columns:auto auto}
+#sigPhase{grid-column:1/-1}
+#sigDegrees{color:var(--accent)}
+#reportGates{overflow:auto;margin:20px 0}
+body:has(#signatures:not([hidden])) :is(#processing,#cards,#summary){display:none}
+#sigStats td,#sigStats th{padding:7px 12px}
+#signatures{overflow:auto}
+@media(max-width:899px){body{--rail:0px}#explorer{top:114px}#sigStats :is(td,th){font-size:10px;padding:6px 4px}#sigViews .vhead span{margin-left:0}}
+}
+@media print{#signatures{display:none!important}}

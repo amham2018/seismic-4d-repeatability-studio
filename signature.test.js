@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {ensemblePower,synthSignature,applySignature}=require('./signature');
+const vm=require('node:vm'),fs=require('node:fs'),ctx={};
+vm.runInNewContext(fs.readFileSync('workbench.js','utf8').split('let spectra')[0],ctx);
+const signal=Array.from({length:256},(_,j)=>Math.cos(2*Math.PI*16*j/256));
+const {count,amplitudes:[a,b]}=ensemblePower([[signal,signal.map(v=>v*2)],[signal,signal.map(()=>0)]],ctx.spectrum);
+assert.equal(count,1);assert.equal(a.indexOf(Math.max(...a)),16);
+const w=synthSignature(a,32,0),q=synthSignature(b,32,0);
+assert.deepEqual(w,q.map(x=>x/2));
+assert.deepEqual(w,[...w].reverse());assert.deepEqual(applySignature(q,[.5]),w);
+assert(Math.abs(synthSignature(a,32,90)[32])<1e-10);
+assert.throws(()=>ensemblePower([],ctx.spectrum));
+console.log("Statistical wavelet, phase, FIR and spectral scaling passed");

@@ -73,3 +73,7 @@ Run node science.test.js, node matching.test.js and node reader.test.js. Synthet
 ### Differential delay
 
 With two or more windows the default display is interval delay minus reference delay in milliseconds. Select a different reference to test its influence. Both traces must pass the delay screening in their respective windows. The lag plot and waveform overlay show the selected interval. A spatially common time shift can cancel in this subtraction. A localized anomaly alone is insufficient evidence of reservoir compaction or velocity change. The demonstration defaults to W2 minus W1 and leaves a guard interval between them.
+
+## 5.0 · Statistical wavelets
+
+Wavelets estimates an average signature from complete, energetic pairs in one interval across the survey, the map ROI or the active trace. Each trace is demeaned and Hann tapered. The RMS of single-sided amplitude spectra is synthesized with an assumed common constant phase and a shared peak scale. The extraction assumes approximately white reflectivity. Spectral coloration from geology or noise can bias the result. These are estimates, not absolute source signatures. The optional filtered monitor is the convolution of its estimate with the selected matching FIR. The separate bulk shift is excluded. Displayed peaks and contiguous −3 dB bands describe the finite displayed wavelets. Phase below one percent of the largest spectral amplitude is masked. Use node signature.test.js for numerical checks.

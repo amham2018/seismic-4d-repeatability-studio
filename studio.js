@@ -58,6 +58,11 @@ function loadPair(a, b, d, t, name, demo = false) {
   $("shift").value = 0;
   $("gain").value = 1;
   geometry();
+  signatureCache=signatureData=null;
+  $("sigGate").replaceChildren();
+  $("sigScope").value="all";
+  $("sigPhase").value=0;
+  $("sigSpan").value=128;
   resetLab();
   resetWindows();
   projectName = name;
@@ -186,6 +191,7 @@ function draw() {
   if (view === "windows") drawWindows(r, col);
   if (view === "lab") renderLab(r,col);
 
+  if(view==="signatures")drawSignatures();
   if (view === "frequency") frequency();
   refresh();
   $("zoom").textContent = zoomed ? "Show full section" : "Zoom to gate";
@@ -362,7 +368,7 @@ function show(id) {
     $(b.dataset.view).hidden = !active;
   }
   if (A) {
-    if ((id === "windows" || id === "lab") && !winResult) calculate();
+    if ((id === "windows" || id === "lab" || id==="signatures") && !winResult) calculate();
     draw();
   }
 }
@@ -430,6 +436,15 @@ function refresh() {
         .join("") || '<tr><td colspan="8">No traces meet the filter.</td></tr>';
   }
   if (view === "report") {
+    $("reportGates").replaceChildren();
+    if(winResult){
+      renderAudit(-1);
+      const heading=document.createElement("h2");
+      heading.textContent="Window validation  ·  "+$("filterLabel").textContent;
+      const note=document.createElement("p");
+      note.textContent=$("auditNote").textContent;
+      $("reportGates").append(heading,$("gateTable").firstElementChild.cloneNode(true),note);
+    }
     $("details").textContent =
       $("name").textContent +
       "\n" +
@@ -553,8 +568,9 @@ function save() {
 }
 function jsonReport() {
   const report = {
-    version: "4.2.0",
+    version: "5.0.0",
     analysis: scienceRecord(),
+    wavelet:waveletSettings(),
     created: new Date().toISOString(),
     survey: $("name").textContent,
     sourceInfo,

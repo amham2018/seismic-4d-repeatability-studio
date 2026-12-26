@@ -49,8 +49,8 @@ function setupDesktop(){
   const groups=[
     ["Project",["Projects","folder",projects],["Import","import",()=>$("modal").showModal()],["Reset demo","demo",demo]],
     ["Interpretation",["4D analysis","cube",()=>show("lab")],["Window maps","maps",()=>show("windows")],["Sections","section",()=>openPanel(0)],["Pick horizon","pick",()=>{openPanel(0);togglePick(true)}]],
-    ["Processing",["Set windows","gate",()=>{if(view!=="lab")show("windows");openSetup("windowDialog")},"editWindows"],["1D matching operator","filter",()=>{if(view!=="lab")show("windows");openSetup("operatorDialog")},"editOperator"],["Spectra","fft",()=>show("frequency")]],
-    ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>view==="lab"&&winResult?saveLab():save()]]
+    ["Processing",["Wavelets","fft",()=>show("signatures")],["Set windows","gate",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("windowDialog")},"editWindows"],["1D matching operator","filter",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("operatorDialog")},"editOperator"],["Spectra","fft",()=>show("frequency")]],
+    ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>view==="signatures"&&!$("sigExport").disabled?exportSignatures():view==="lab"&&winResult?saveLab():save()]]
   ];
   for(const [title,...items] of groups){
     const group=document.createElement("div");
@@ -65,7 +65,7 @@ function setupDesktop(){
   for(const [label,...items] of [
     ["Seismic surveys",["Baseline","cube",()=>openPanel(1)],["Monitor","cube",()=>openPanel(2)],["4D difference","cube",()=>openPanel(3)]],
     ["Interpretation",["Linked sections","section",()=>openPanel(0)],["Window maps","maps",()=>show("windows")],["Horizon picks","pick",()=>{openPanel(0);togglePick(true)}]],
-    ["Results",["Trace spectra","fft",()=>show("frequency")],["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["4D analysis","cube",()=>show("lab")]]
+    ["Results",["Trace spectra","fft",()=>show("frequency")],["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["4D analysis","cube",()=>show("lab")],["Wavelets","fft",()=>show("signatures")]]
   ]){
     const group=document.createElement("details");
     group.open=true;
@@ -74,7 +74,7 @@ function setupDesktop(){
     $("tree").append(group);
   }
   for(const el of document.querySelectorAll("nav button")){
-    el.insertAdjacentHTML("afterbegin",symbolFor(({lab:"cube",windows:"maps",sections:"section",frequency:"fft",quality:"qc",report:"report"})[el.dataset.view]));
+    el.insertAdjacentHTML("afterbegin",symbolFor(({signatures:"fft",lab:"cube",windows:"maps",sections:"section",frequency:"fft",quality:"qc",report:"report"})[el.dataset.view]));
   }
 }
 function properties(id,rows){
@@ -89,6 +89,9 @@ function properties(id,rows){
 }
 function updateDesktop(flagged){
   $("docTitle").textContent=projectName;
+  $("dataIdentity").textContent=sourceInfo;
+  $("ribbon").querySelectorAll("button").forEach(b=>b.classList.toggle("engaged",b.title===document.querySelector("nav button[aria-pressed=true]")?.textContent.trim()));
+  if(view==="signatures")$("readTime").textContent="Statistical estimate · Assumed phase "+$("sigPhase").value+"°";
   $("runStatus").textContent=grid.volume?"3D survey pair":"2D section pair";
   $("readTime").textContent=fmt(time(l))+" – "+fmt(time(h))+" ms    |    Shift "+fmt(s*dt)+" ms    |    "+flagged+" flagged";
   properties("props",[["Traces",n.toLocaleString()],["Samples",m.toLocaleString()],["Interval",dt+" ms"],["Start",fmt(t0)+" ms"],["End",fmt(time(m-1))+" ms"]]);
@@ -98,6 +101,6 @@ function updateDesktop(flagged){
     $("readTime").textContent="W"+(labState.i+1)+"   |   Shift "+fmt(s*dt)+" ms   |   "+(labState.post?"Matched":"Before FIR");
     properties("live",[[grid.volume?"IL / XL":"Trace",grid.volume?keys[k]:k+1],["NRMS",shortNum(z?.nrms)+"%"],["Delay (ms)",screening(z,labState.cut)==="ok"?shortNum(z.delay):"—"],["Peak r",shortNum(z?.peak)]]);
   }
-  const index=view==="sections"?($("focusPane").selectedIndex||4)-1:({lab:9,windows:4,frequency:6,quality:7,report:8})[view];
+  const index=view==="sections"?($("focusPane").selectedIndex||4)-1:({signatures:10,lab:9,windows:4,frequency:6,quality:7,report:8})[view];
   document.querySelectorAll("#tree button").forEach((b,i)=>b.classList.toggle("selected",i===index));
 }

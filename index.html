@@ -4,22 +4,22 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v4.2.2</title>
-  <link rel="stylesheet" href="studio.css?v=4.2.2" />
-  <link rel="stylesheet" href="desktop.css?v=4.2.2" />
-<link rel="stylesheet" href="lab.css?v=4.2.2" />
-<header>
+  <title>Strata · 4D Repeatability Studio v5.0.0</title>
+  <link rel="stylesheet" href="studio.css?v=5.0.0" />
+  <link rel="stylesheet" href="desktop.css?v=5.0.0" />
+<link rel="stylesheet" href="lab.css?v=5.0.0" />
+<link rel="stylesheet" href="workspace.css?v=5.0.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v4.2.2 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v5.0.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
 <aside id="explorer">
 <div class="dockHead">Project explorer<button aria-label="Collapse explorer" onclick="$('dock').click()">‹</button></div>
-<div id="tree"></div>
+<div id="dataIdentity"></div><div id="tree"></div>
 <div class="dockHead">Properties</div>
 <dl id="props"></dl>
 <div class="dockHead">Active trace</div>
@@ -27,9 +27,9 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 4.2</h2>
+    <h2>What’s new in Strata 5.0</h2>
     <p>
-      Open 4D analysis to map residual delays, compare before and after matching, and review window overlap. Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Save the project to preserve picks and matching coefficients. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
+      Open Wavelets to compare the baseline, monitor and filtered monitor estimates. Open 4D analysis to map residual delays, compare before and after matching, and review window overlap. Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Save the project to preserve picks and matching coefficients. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
       Click a map bin for its trace or drag a region for local statistics. In Window maps choose Inspect section to review the original surveys.
     </p>
@@ -70,14 +70,32 @@
   <main><section class="projectStrip"><span id="name"></span><span id="source" class="tag push"></span></section>
     <div class="grid" id="cards"></div>
     <nav class="row">
-      <button data-view="lab">4D analysis</button><button data-view="windows">Window maps</button
+      <button data-view="lab">4D analysis</button><button data-view="signatures">Wavelets</button><button data-view="windows">Window maps</button
       ><button data-view="sections">Sections</button
       ><button data-view="frequency">Trace spectra</button
       ><button data-view="quality">Trace QC</button
       ><button data-view="report">Report</button
       ><span class="push dim" id="summary"></span>
     </nav>
-        <div id="lab" hidden>
+        <div id="signatures" hidden>
+ <div class="bench" oninput="drawSignatures()">
+  <label>Extraction window<select id="sigGate"></select></label>
+  <label>Trace selection<select id="sigScope"><option value="all">Entire survey</option><option value="roi">Map ROI</option><option value="one">Active trace</option></select></label>
+  <label>Duration<select id="sigSpan"><option value="64">64 ms</option><option value="96">96 ms</option><option value="128" selected>128 ms</option><option value="192">192 ms</option></select></label>
+  <label>Assumed phase <output id="sigDegrees">0°</output><input id="sigPhase" type="range" min="-180" max="180" step="5" value="0"></label>
+  <button id="sigExport" onclick="exportSignatures()">Wavelet CSV</button>
+ </div>
+ <div id="sigInfo" role="status"></div>
+ <div id="sigViews">
+  <div class="vhead"><b>Statistical wavelets · time (ms)</b><span id="sigRead">Hover to inspect amplitudes</span></div>
+  <canvas id="sigWave"></canvas>
+  <table id="sigStats"></table>
+  <div class="responses"><div>Amplitude · relative / Hz<canvas id="sigAmp"></canvas></div><div>Phase · degrees / Hz<canvas id="sigAngle"></canvas></div></div>
+  <div id="sigOperator"><div class="vhead"><b>Matching operator · time (ms)</b><span>Actual filter coefficients</span></div><canvas id="sigImpulse"></canvas></div>
+ </div>
+ <p>Estimates assume approximately white reflectivity. Mean removal and a Hann taper precede RMS spectral averaging. A common peak normalizes both wavelets. Phase is assumed, not recovered from the seismic. The filtered estimate is the monitor estimate convolved with the FIR. Bulk shift is excluded. Phase is hidden below 1% of maximum spectral amplitude.</p>
+</div>
+<div id="lab" hidden>
       <div id="labError" role="alert" hidden></div>
       <div id="labBody">
         <div class="bench">
@@ -311,7 +329,7 @@
       </div>
       <div class="panel">
         <div class="bar row">
-          <h2>Seismic sections</h2>
+          <h2>Seismic sections · before FIR</h2>
           <button id="zoom" onclick="zoomed=!zoomed;draw()">Zoom to gate</button
           ><span class="push"></span
           ><label
@@ -424,14 +442,14 @@
     </div>
     <div id="report" class="panel" hidden>
       <div class="bar row">
-        <h2>Survey comparison report</h2>
+        <h2>Survey comparison · global gate before FIR</h2>
         <button class="push" onclick="window.print()">Print / PDF</button
         ><button onclick="jsonReport()">Download JSON</button>
       </div>
       <div class="report">
         <div id="details"></div>
         <div class="tbl"><table id="compare"></table></div>
-        <p id="review"></p>
+        <p id="review"></p><div id="reportGates"></div>
         <label
           >Interpretation notes<textarea
             id="notes"
@@ -510,9 +528,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=4.2.2"></script>
-  <script src="window-ui.js?v=4.2.2"></script>
-  <script src="workbench.js?v=4.2.2"></script>
-  <script src="interpret.js?v=4.2.2"></script><script src="desktop.js?v=4.2.2"></script><script src="science.js?v=4.2.2"></script><script src="lab.js?v=4.2.2"></script><script src="studio.js?v=4.2.2"></script>
+  <script src="windowing.js?v=5.0.0"></script>
+  <script src="window-ui.js?v=5.0.0"></script>
+  <script src="workbench.js?v=5.0.0"></script>
+  <script src="interpret.js?v=5.0.0"></script><script src="desktop.js?v=5.0.0"></script><script src="science.js?v=5.0.0"></script><script src="lab.js?v=5.0.0"></script><script src="signature.js?v=5.0.0"></script><script src="studio.js?v=5.0.0"></script>
 </html>
 
