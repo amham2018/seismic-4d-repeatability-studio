@@ -127,8 +127,8 @@ function resetWindows() {
     }
   };
 }
-function calculate() {
-  if(editing!==$("operatorDialog")) $("train").value="off";
+function calculate(restored=null) {
+  if(!restored && editing!==$("operatorDialog")) $("train").value="off";
   invalidate("Calculating…");
   try {
     const config = windowSettings(),
@@ -158,7 +158,7 @@ function calculate() {
     });
     const fit = (i) =>
       matchFit(A, B, ranges[i], s, radius, damp, config.phase);
-    const shared = train === "each" || train === "off" ? null : fit(+train);
+    const shared = train === "each" || train === "off" ? null : (restored || fit(+train));
     const results = ranges.map((g, i) => {
       const operator = train === "each" ? fit(i) : shared;
       return {
@@ -180,7 +180,7 @@ function calculate() {
         : train === "each"
           ? "Each filter was evaluated on its training interval."
           : "No filter applied.");
-    drawWindows(...current());
+    if(view==="windows")drawWindows(...current());
   } catch (e) {
     invalidate(e.message);
   }
@@ -438,6 +438,8 @@ function renderPreview() {
     " samples";
   plotResponse(op.coefficients, "previewAmp", "previewPhase");
   matchPlots(op,i);
+  const warnings=auditRows().filter(row=>row.role.overlap);
+  if(warnings.length)$("previewLabel").textContent+=" · Shared FIR support with "+warnings.map(row=>"W"+row.window).join(", ");
 }
 function saveResponse() {
   const result = winResult.results[+$("target").value],

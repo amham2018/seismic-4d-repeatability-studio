@@ -58,6 +58,7 @@ function loadPair(a, b, d, t, name, demo = false) {
   $("shift").value = 0;
   $("gain").value = 1;
   geometry();
+  resetLab();
   resetWindows();
   projectName = name;
   if (grid.volume)
@@ -67,7 +68,7 @@ function loadPair(a, b, d, t, name, demo = false) {
         Math.floor(grid.xl.length / 2)
       ];
   full();
-  show("windows");
+  show("lab");
 }
 function full() {
   $("start").value = t0;
@@ -183,6 +184,7 @@ function line(c, points, color, width = 1) {
 function draw() {
   const [r, col] = current();
   if (view === "windows") drawWindows(r, col);
+  if (view === "lab") renderLab(r,col);
 
   if (view === "frequency") frequency();
   refresh();
@@ -360,7 +362,7 @@ function show(id) {
     $(b.dataset.view).hidden = !active;
   }
   if (A) {
-    if (id === "windows" && !winResult) calculate();
+    if ((id === "windows" || id === "lab") && !winResult) calculate();
     draw();
   }
 }
@@ -551,7 +553,8 @@ function save() {
 }
 function jsonReport() {
   const report = {
-    version: 3,
+    version: "4.2.0",
+    analysis: scienceRecord(),
     created: new Date().toISOString(),
     survey: $("name").textContent,
     sourceInfo,
@@ -637,6 +640,8 @@ $("palette").onchange = draw;
 window.onresize = draw;
 $("processing").append($("controls"));
 setupDesktop();
+initLab();
 initInterpretation();
 initialize();
 demo();
+

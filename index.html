@@ -4,15 +4,16 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v4.1.0</title>
-  <link rel="stylesheet" href="studio.css?v=4.1.0" />
-  <link rel="stylesheet" href="desktop.css?v=4.1.0" />
+  <title>Strata · 4D Repeatability Studio v4.2.0</title>
+  <link rel="stylesheet" href="studio.css?v=4.2.0" />
+  <link rel="stylesheet" href="desktop.css?v=4.2.0" />
+<link rel="stylesheet" href="lab.css?v=4.2.0" />
 <header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v4.1.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v4.2.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
@@ -26,11 +27,11 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 4.1</h2>
+    <h2>What’s new in Strata 4.2</h2>
     <p>
-      Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Export picks before switching datasets. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
+      Open 4D analysis to map residual delays, compare before and after matching, and review window overlap. Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Save the project to preserve picks and matching coefficients. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
-      Pick a map bin and choose Inspect section to review the original surveys.
+      Click a map bin for its trace or drag a region for local statistics. In Window maps choose Inspect section to review the original surveys.
     </p>
     <p>
       Import paired SEG-Y or CSV sections. Sampling and trace headers are
@@ -69,14 +70,83 @@
   <main><section class="projectStrip"><span id="name"></span><span id="source" class="tag push"></span></section>
     <div class="grid" id="cards"></div>
     <nav class="row">
-      <button data-view="windows">Window maps</button
+      <button data-view="lab">4D analysis</button><button data-view="windows">Window maps</button
       ><button data-view="sections">Sections</button
       ><button data-view="frequency">Trace spectra</button
       ><button data-view="quality">Trace QC</button
       ><button data-view="report">Report</button
       ><span class="push dim" id="summary"></span>
     </nav>
-    <div id="processing" class="panel"></div>
+        <div id="lab" hidden>
+      <div id="labError" role="alert" hidden></div>
+      <div id="labBody">
+        <div class="bench">
+          <label>Interval<select id="labWindow"></select></label>
+          <label>Monitor<select id="stage"><option value="raw">Before FIR</option><option value="post">Matched</option></select></label>
+          <label>Attribute<select id="attribute">
+            <option value="delay">Residual delay (ms)</option><option value="nrms">NRMS (%)</option>
+            <option value="amp">RMS change (%)</option><option value="corr">Zero-lag similarity</option>
+            <option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
+          </select></label>
+          <label>Lag (± samples)<select id="lagRadius"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select></label>
+          <label>Min. peak r<select id="minPeak"><option>0</option><option>0.5</option><option selected>0.7</option><option>0.8</option><option>0.9</option><option>0.95</option></select></label>
+          <button onclick="$('methods').showModal()">Methods</button>
+          <button onclick="saveLab()">Trace CSV</button>
+          <button onclick="saveRecord()">Run JSON</button>
+        </div>
+        <div id="surveyLine"></div>
+        <div class="labGrid">
+          <div class="viewport plan">
+            <div class="vhead"><b id="mapName"></b><span id="statRange"></span>
+              <select id="clipMap" aria-label="Map limits"><option value="robust">P2–P98</option><option value="all">Full range</option><option value="fixed">Fixed scale</option></select>
+            </div>
+            <div class="mapFrame"><div id="boxOutline"></div><canvas id="changeMap" aria-label="Spatial change map. Select a trace"></canvas></div>
+            <div id="legend"><span></span><div></div><span></span></div>
+            <div class="vfoot" id="mapProbe"></div>
+          </div>
+          <div class="viewport diagnostics">
+            <div class="vhead"><b id="traceName"></b><span id="pickStatus"></span></div>
+            <div class="signals"><span>Baseline</span><span id="monLabel">Monitor</span><span>M − B</span><small>Time (ms)</small></div>
+            <canvas id="wavePair" aria-label="Survey overlay and residual"></canvas>
+            <div class="vhead"><b>XCOR · lag (ms)</b><span id="peakRead"></span></div>
+            <canvas id="lagCurve" aria-label="Correlation versus lag in milliseconds"></canvas>
+            <div class="vfoot" id="probeSample"></div>
+          </div>
+          <div class="viewport fence">
+            <div class="vhead">
+              <select id="fenceMode" aria-label="Section data"><option value="difference">M − B</option><option value="monitor">Monitor</option><option value="base">Baseline</option></select>
+              <select id="fenceAxis" aria-label="Section orientation"><option>Inline</option><option>Crossline</option></select>
+              <button onclick="stepLine(-1)" aria-label="Previous line">‹</button><b id="lineRead"></b><button onclick="stepLine(1)" aria-label="Next line">›</button>
+              <span>Gain</span><input id="fenceGain" type="range" min=".25" max="5" step=".25" value="1" aria-label="Section gain">
+            </div>
+            <canvas id="fencePlot" aria-label="Linked seismic section"></canvas>
+            <div class="vfoot" id="fenceRead"></div>
+          </div>
+          <div class="viewport distribution">
+            <div class="vhead"><b>Distribution</b><button hidden id="clearBox" onclick="box=null;draw()">Clear ROI</button><span id="validCount"></span></div>
+            <canvas id="histPlot" aria-label="Distribution of valid attribute values"></canvas>
+            <div id="quantiles"></div>
+            <div class="vfoot" id="screenRead"></div>
+          </div>
+        </div>
+        <div id="audit">
+          <div class="row"><h2>Window validation</h2><span id="filterLabel"></span><button class="push" onclick="$('editOperator').click()">Derive operator</button></div>
+          <div id="gateTable"></div>
+          <p id="auditNote"></p>
+        </div>
+      </div>
+    </div>
+    <dialog id="methods" class="setup">
+      <h2>4D analysis methods</h2>
+      <p>Click a map bin to inspect its trace. Drag across bins to compare a region of interest (ROI). The distribution, percentiles and median follow the ROI. Map limits, fitted operator and pooled validation remain survey-wide.</p><p>Use co-registered surveys with consistent polarity and amplitude units. The map uses ordered inline and crossline bins, without physical distance scaling. Ungridded input is displayed in trace order.</p>
+      <p><b>Residual delay</b> is positive for later monitor events. After the global shift and optional FIR, correlate B(t) with M(t + lag). Subtract each series mean and normalize by the two norms. Trim the lag radius from both ends for common support. Refine the largest signed correlation with a three-point parabola. Peak r is the sampled value.</p>
+      <p>Delay is blank for fewer than eight interior samples, missing variance, peaks at a search boundary, unresolved curvature, another distinct peak within 0.02 or a peak below the selected threshold. The mask only affects delay. Cycle skipping, phase rotation and noise can bias this estimate. No local warp is applied.</p>
+      <p><b>Similarity</b> uses the normalized dot product at zero lag without mean removal. NRMS = 200 RMS(M − B) / (RMS(M) + RMS(B)). RMS change = 100 (RMS(M) / RMS(B) − 1). Pooled metrics combine sample energies across complete traces. Percentiles use equal weights per valid trace.</p>
+      <p><b>Display</b> uses a common amplitude scale in the section and a shared trace scale in the overlay. Cyan lines outline the gate. P2–P98 limits are symmetric about zero for signed maps. Fixed limits use ±search range, 0–200% NRMS, ±100% RMS change, ±1 correlation or the baseline display peak for difference RMS. Only colors are clipped.</p>
+      <p><b>Validation</b> checks overlap including filter context on common traces. Disjoint support alone does not prove geological independence. Fit on stable overburden and inspect a separate target. Repeated events or a true reservoir change can be suppressed by an overfit filter.</p>
+      <button onclick="$('methods').close()">Close</button>
+    </dialog>
+<div id="processing" class="panel"></div>
     <dialog id="windowDialog" class="setup">
       <div class="row bar">
         <h2>Analysis windows</h2>
@@ -108,7 +178,7 @@
       <div class="row bar">
         <button onclick="cancelSetup()">Cancel</button
         ><button class="primary push" onclick="applySetup()">
-          Apply windows
+          Apply windows · clear FIR
         </button>
       </div>
     </dialog>
@@ -440,9 +510,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=4.1.0"></script>
-  <script src="window-ui.js?v=4.1.0"></script>
-  <script src="workbench.js?v=4.1.0"></script>
-  <script src="interpret.js?v=4.1.0"></script><script src="desktop.js?v=4.1.0"></script><script src="studio.js?v=4.1.0"></script>
+  <script src="windowing.js?v=4.2.0"></script>
+  <script src="window-ui.js?v=4.2.0"></script>
+  <script src="workbench.js?v=4.2.0"></script>
+  <script src="interpret.js?v=4.2.0"></script><script src="desktop.js?v=4.2.0"></script><script src="science.js?v=4.2.0"></script><script src="lab.js?v=4.2.0"></script><script src="studio.js?v=4.2.0"></script>
 </html>
 

@@ -1,0 +1,50 @@
+@media screen{
+body:has(#lab:not([hidden])) :is(#processing,#cards,#summary){display:none}
+#lab{font:12px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.bench,.bench label,.vhead,.signals,#legend,#surveyLine,#quantiles {display:flex;align-items:center;gap:8px}
+.bench{flex-wrap:wrap;padding:7px 10px;background:#f7f9fc;border:1px solid #b4c4d1}
+.bench label{font-size:11px;display:grid;gap:3px;color:#354e63}
+.bench button:first-of-type{margin-left:auto}
+.bench button{align-self:end}
+#lab select,#lab button{font-size:12px;padding:4px 6px}
+#surveyLine{background:#203a52;color:#dbeaf4;flex-wrap:wrap;padding:6px 11px;gap:16px}
+#surveyLine strong{font-size:12px;letter-spacing:0;color:#75eadb}
+#surveyLine span:last-child{margin-left:auto}
+.labGrid{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(335px,1fr);gap:3px;background:#395268;padding:3px}
+.viewport{background:#0c1b2b;color:#dce8f2;min-width:0;overflow:hidden;display:flex;flex-direction:column}
+.vhead{min-height:33px;background:#172e44;padding:4px 10px;flex-wrap:wrap;gap:7px}
+.vhead b{font-size:12px;color:#eff9ff;font-weight:600}
+.vhead span,.signals small{margin-left:auto;color:#bed2e3;font-size:11px}
+#lab .viewport :is(button,select){color:#edf5fc;background:#223f58;border:1px solid #456179;padding:2px 6px}
+#lab .viewport button:hover{background:#256790}
+.vfoot{font:11px/1.4 ui-monospace,monospace;color:#b7cadd;min-height:24px;padding:5px 10px;margin-top:auto;background:#102336;overflow-wrap:anywhere}
+#changeMap{height:clamp(240px,calc(45vh - 110px),540px);cursor:crosshair}
+#legend{font:11px monospace;padding:0 15px 8px 25px}
+#legend div{height:8px;flex:1}
+.signals{padding:6px 10px;color:#7ae6d4;font-size:11px}
+.signals span:nth-child(2){color:#ffbb6c}
+.signals span:nth-child(3){color:#bca4ff}
+#lab canvas{min-width:0;display:block;width:100%;touch-action:pan-y}
+#wavePair{height:clamp(105px,calc(24vh - 78px),275px);cursor:crosshair}
+#lagCurve{height:clamp(87px,calc(21vh - 70px),220px)}
+#fencePlot{height:clamp(175px,calc(32vh - 55px),450px);cursor:crosshair}
+#fenceGain{width:68px;accent-color:#60cde0}
+#histPlot{height:clamp(113px,calc(32vh - 117px),388px)}
+#quantiles{justify-content:space-around;padding:9px 4px;font:11px monospace;color:#9fbad1}
+#quantiles b{display:block;color:#e2f0f8;margin-top:4px;font-size:13px}
+#audit{background:white;border:1px solid #bdcbd7;padding:9px 12px}
+#gateTable{overflow:auto;margin-top:8px}
+#gateTable :is(td,th){padding:7px;font-size:12px}
+#gateTable tr.currentGate{background:#e0f3ff}
+#auditNote{margin:7px 0;color:#50667a}
+#labError{padding:18px;background:#fff2d9;color:#803311}
+#methods p{line-height:1.5}
+#labWindow{max-width:210px}
+@media(max-width:1040px){.labGrid{grid-template-columns:minmax(0,1fr)}.bench button:first-of-type{margin-left:0}#changeMap{height:325px}}
+}
+@media print{#lab{display:none!important}}
+.mapFrame{position:relative}
+#boxOutline{pointer-events:none;position:absolute;border:2px solid #ffce58;box-shadow:0 0 1px 1px #14283b;display:none}
+#lab #changeMap{touch-action:none}
+#lab .mapFrame:after{content:"Drag for ROI";position:absolute;right:16px;top:12px;pointer-events:none;font:11px "Segoe UI",sans-serif;padding:3px 6px;background:#0a213dcc;color:white}
+#lab .mapFrame:hover:after{display:none}

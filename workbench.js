@@ -426,6 +426,7 @@ async function listLocal() {
         zoomed = p.zoomed;
         if (p.windows) restoreWindows(p.windows);
         update();
+        restoreAnalysis(p.analysis);
         show(p.view === "volume" ? "windows" : p.view);
         $("library").close();
       } catch (e) {
@@ -466,6 +467,7 @@ async function saveLocal() {
       source: $("source").textContent,
       view,
       windows: windowSettings(),
+      analysis: saveAnalysis(),
       zoomed,
       created: Date.now(),
       values: Object.fromEntries(fields.map((id) => [id, $(id).value])),
@@ -478,3 +480,4 @@ async function saveLocal() {
     $("storeProject").disabled = false;
   }
 }
+

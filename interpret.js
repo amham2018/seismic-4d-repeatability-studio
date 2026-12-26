@@ -9,7 +9,7 @@ function togglePick(value = !picking) {
 function syncMarks() {
   $("undoPick").disabled = !pickHistory.length;
   $("pickOut").disabled = !marks.size;
-  $("countPicks").textContent = marks.size + " picks · session only";
+  $("countPicks").textContent = marks.size + " picks · save in Projects";
 }
 function clearInterpretation() {
   marks.clear();
