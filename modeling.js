@@ -85,6 +85,10 @@ function synthPair(input,inline=null){
   const count=inline===null?nx*ny:nx;
   const a=Array.from({length:nt},()=>new Float32Array(count));
   const b=a.map(()=>new Float32Array(count)),keys=[];
+  const surfaces={
+    h1:{name:p.kind==="gas"?"Sand top":"Reflector 18",times:[]},
+    h2:{name:p.kind==="gas"?"Sand base":"Reflector 21",times:[]}
+  };
   let seed=p.seed;
   const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5)*(p.noise/100);
 
@@ -109,6 +113,8 @@ function synthPair(input,inline=null){
       for(let z=geo?-18:-3;z<(geo?54:36);z++){
         const bed=geo&&geoAPI.bedding(geo,z,Math.max(-1,Math.min(1,(z-18)*p.spacing/400)));
         const center=geo?198+((z-18)*p.spacing+bed.offset)/2:11*z+3*Math.sin(8*z)+12*Math.sin(6*x+2*y+.08*z)+5*Math.cos(10*y+3*x)+fault;
+        if(z===18)surfaces.h1.times[i]=first+2*center;
+        if(z===21)surfaces.h2.times[i]=first+2*center;
         const amp=geo?bed.amplitude*15:.52*Math.sin(43*z+.3)+.36*Math.cos(z*2.8);
         const target=Math.exp(-(((z-18)/3)**2))*weight;
         const left=Math.max(14,Math.ceil(3.35*p.width+Math.max(0,-lag-target*p.delay/2)));
@@ -125,6 +131,8 @@ function synthPair(input,inline=null){
     const fault=x>.745+.045*Math.sin(8*y)?p.fault:0;
     const structure=geo?geo.shift:15*Math.sin(5*x+2*y)+7*Math.cos(8*y-3*x)+fault;
     const top=1710+structure;
+    surfaces.h1.times[i]=top;
+    surfaces.h2.times[i]=top+base.twt;
     for(let j=0;j<nt;j++){
       a[j][i]=noise()*.004;b[j][i]=noise()*.004;
     }
@@ -153,11 +161,11 @@ function synthPair(input,inline=null){
       reflect(data,i,top+state.twt,-state.top);
     }
   }
-  return {a,b,keys,first};
+  return {a,b,keys,first,surfaces};
 }
 if(typeof module!=="undefined"){
   const {makeCatalog}=require("./catalog");
-  module.exports={preset,synthPair,gasPhysics,targetWeight,checkedModel,makeCatalog};
+  module.exports={preset,synthPair,gasPhysics,targetWeight,checkedModel,makeCatalog,modelGates};
 }
 const catalogAPI=typeof module!=="undefined"?require("./catalog"):{footprints,footprintWeight,makeCatalog};
 const catalog=catalogAPI.makeCatalog(preset);
@@ -167,12 +175,24 @@ function modelName(p){
   return item?item.group+" · "+item.name:p.pattern?footprints[p.pattern][0]:p.kind==="gas"?"Gas plume reservoir":"North Sea model";
 }
 
-const gasGates=[[1440,1630],[1660,1848],[1880,2064]];
-function configureGas(){
-  restoreWindows({...windowSettings(),windows:gasGates.map(([start,end])=>({relative:false,start,end}))});
+const gasGates=[
+  {surface:"h1",start:-220,end:-80},
+  {surface:"between",start:-38,end:44},
+  {surface:"h2",start:138,end:250}
+];
+function configureModelWindows(surfaces,gas){
+  const windows=modelGates(gas);
+  restoreWindows({...windowSettings(),windows,surfaces});
+  if(!gas)return;
   $("attribute").value="residual";
   $("lagRadius").value="12";
   $("target").value="1";
+}
+function modelGates(gas){
+  return gas?gasGates:[
+    {surface:"h1",start:-270,end:-120},
+    {surface:"between",start:-60,end:42}
+  ];
 }
 function gasView(index){
   $("labWindow").value=String(index);
@@ -183,7 +203,7 @@ function gasView(index){
 function updateTour(state){
   const bar=$("gasTour"),windows=winResult.config.windows;
   bar.hidden=activeModel?.kind!=="gas"||windows.length!==3||windows.some((w,i)=>
-    w.relative||w.start!==gasGates[i][0]||w.end!==gasGates[i][1]);
+    w.surface!==gasGates[i].surface||w.start!==gasGates[i].start||w.end!==gasGates[i].end);
   if(bar.hidden)return;
   bar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===state.i&&
     (i===2?state.attr==="relative"&&state.refIndex===0:state.attr==="residual")));
@@ -209,7 +229,7 @@ function runDemo(input){
   $("fenceGain").value=1;
   $("clipMap").value="robust";
   $("palette").selectedIndex=0;
-  loadPair(result.a,result.b,2,result.first,modelName(p),p);
+  loadPair(result.a,result.b,2,result.first,modelName(p),p,result.surfaces);
   document.querySelector("main").scrollTop=0;
   return true;
 }

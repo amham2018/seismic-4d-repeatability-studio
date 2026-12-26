@@ -4,7 +4,7 @@ let scanCache=null, labState=null;
 const unitLabels={db:"M/B · dB",gain:"Gain · M to B",relative:"ΔΔt · ms",delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
 const shortNum=x=>Number.isFinite(x)?String(+x.toPrecision(4)):"—";
 const spot=i=>grid.volume?"IL "+grid.pairs[i][0]+"   XL "+grid.pairs[i][1]:"Trace "+(i+1);
-const gateName=(w,i)=>"W"+(i+1)+"  ·  "+(w.relative?"Bed ":"")+fmt(w.start)+" – "+fmt(w.end)+" ms";
+const gateName=(w,i)=>"W"+(i+1)+"  ·  "+(w.relative||w.surface?referenceLabel(w)+" ":"")+fmt(w.start)+" – "+fmt(w.end)+" ms";
 function screening(row,cut){
   if(!row)return "outside coverage";
   if(row.flag!=="ok")return row.flag;

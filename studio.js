@@ -28,7 +28,7 @@ const time = (j) => t0 + j * dt,
   clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   fmt = (x) => +x.toFixed(5);
 let activeModel=null;
-function loadPair(a, b, d, t, name, model = null) {
+function loadPair(a, b, d, t, name, model = null, surfaces = null) {
   activeModel=model;
   alignment=null;
   $("bulkLimit").value=10;
@@ -68,7 +68,7 @@ function loadPair(a, b, d, t, name, model = null) {
   $("sigSpan").value=128;
   resetLab();
   resetWindows();
-  if(model?.kind==="gas")configureGas();
+  if(surfaces)configureModelWindows(surfaces,model.kind==="gas");
   const demoInfo=model&&demoEntry(model);
   if(demoInfo)$("attribute").value=demoInfo.attr;
   projectName = name;

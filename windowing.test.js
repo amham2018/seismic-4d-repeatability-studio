@@ -79,3 +79,9 @@ const symmetric = estimate(
 assert.ok(
   Math.abs(symmetric.coefficients[0] - symmetric.coefficients[2]) < 1e-10,
 );
+const surfaces={h1:{times:[1001,1006,null,1012]},h2:{times:[1016,1028,1020,1010]}};
+const follow=(surface,start,end)=>bounds({surface,start,end},[],4,20,1000,2,0,0,surfaces);
+assert.deepEqual(follow("between",0,0),[[1,8],[3,14],null,null]);
+assert.deepEqual(follow("between",4,-2),[[3,7],[5,13],null,null]);
+assert.deepEqual(follow("h2",-4,4),[[6,10],[12,16],[8,12],[3,7]]);
+assert.deepEqual(follow("h1",-4,6),[null,[1,6],null,[4,9]]);

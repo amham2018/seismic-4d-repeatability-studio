@@ -167,3 +167,12 @@ html[data-theme=silver]{
 #demoDetail p{min-height:0;margin:7px 0}
 #modelDialog #modelInputs label{padding:2px 0}
 #modelDialog #modelInputs input{padding:3px 5px}
+#horizons{background:var(--surface);border:1px solid var(--edge);padding:5px 12px}
+#horizons .row{gap:7px;padding:6px 0}
+#horizons .row+.row{border-top:1px solid var(--edge)}
+#horizons span{overflow-wrap:anywhere}
+#coverage{font-size:12px;font-variant-numeric:tabular-nums;padding:6px 0}
+#windowDialog #winList select{min-width:132px}
+#windowDialog p{line-height:1.45}
+#windowDialog .feedback:empty{display:none}
+@media(max-width:600px){#windowDialog{padding:12px}#horizons span{width:80%}#windowDialog #winList input{width:66px}}

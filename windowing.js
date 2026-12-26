@@ -1,10 +1,14 @@
 // Inclusive sample windows. Require complete coverage, including filter support.
-function bounds(win, picks, n, m, t0, dt, shift, radius) {
+function bounds(win, picks, n, m, t0, dt, shift, radius, surfaces = {}) {
   return Array.from({ length: n }, (_, i) => {
-    const ref = win.relative ? picks[i] : 0;
-    if (!Number.isFinite(ref)) return null;
+    const mode = win.surface;
+    const ref = mode ? surfaces[mode === "between" ? "h1" : mode]?.times[i] :
+      win.relative ? picks[i] : 0;
+    const bottom = mode === "between" ? surfaces.h2?.times[i] : ref;
+    if (!Number.isFinite(ref) || !Number.isFinite(bottom) ||
+        (mode === "between" && bottom <= ref)) return null;
     const start = Math.ceil((ref + win.start - t0) / dt - 1e-7);
-    const end = Math.floor((ref + win.end - t0) / dt + 1e-7);
+    const end = Math.floor((bottom + win.end - t0) / dt + 1e-7);
     return start >= 0 &&
       end < m &&
       start - shift >= radius &&

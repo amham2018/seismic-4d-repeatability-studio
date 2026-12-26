@@ -2,6 +2,16 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## Horizon windows · v5.6.0
+
+Open **Set windows**. Synthetic pairs start with two baseline horizons. Reservoir models use the actual top and base of the sand, including local thickness changes. North Sea models use baseline reflector 18 and reflector 21. Each trace uses the same time boundaries for both vintages after the selected monitor shift, so the windows preserve the measured time change.
+
+- **H1 + ms** or **H2 + ms** follows one horizon. Enter −40 and 60 for a window from 40 ms above to 60 ms below that pick.
+- **H1 → H2** follows both surfaces. Enter 0 and 0 to measure the interval itself, or −20 and 30 to include 20 ms above the top and 30 ms below the base.
+- For imported surveys, load each surface from a CSV or copy current picks from Sections using **Use section picks**. Each copy is independent. Repick the second horizon and copy it into H2. Apply the windows and save in Projects to keep both. Until you supply picks, imported surveys open with absolute times.
+
+The editor reports trace coverage before matching. Missing picks, crossed boundaries, intervals shorter than two included samples and incomplete coverage are excluded. No gap filling is performed. **4D analysis** shows the sampled boundaries on the seismic section. Maps, wavelets and matching use the same per-trace limits. **All maps CSV** includes both pick times and the actual first and last sample times. Previously saved windows retain their references.
+
 ## Variable geology · v5.5.0
 
 Open **Synthetic modeling → Geology** to change the structure while retaining the current footprint and monitor properties. The 120 reservoir examples use 20 geological parameter sets across ten templates. Each group of six processes shares its geological setting. The 12 QC exercises also use variable bedding. **Original structure** keeps the two original examples and older JSON models reproducible.
@@ -32,9 +42,9 @@ Pick a trace on any section. Display gain and palette only affect rendering. The
 
 **Gas plume** uses 96 crosslines × 56 inlines, 352 samples from 1400 ms. The sand sits between shales of impedance 7200 in units of m/s times g/cm³. The baseline has Vp 3000 m/s and density 2.25 g/cm³. At full strength the monitor loses 16% of Vp and 5% of density. A laterally varying footprint tapers toward a sealing fault. Normal-incidence top reflectivity is (Zsand − Zshale)/(Zsand + Zshale), with opposite sign at the base. The 84 m layer has two-way times of 56 and 66.67 ms, so deeper arrivals shift by 10.67 ms at maximum change. A 32 Hz Ricker pulse and independent seeded noise complete the pair. The deeper arrivals are delayed by the full modeled change, with no acquisition static. This illustrative acoustic model omits multiples, transmission losses, attenuation and fluid-flow simulation. It does not predict saturation.
 
-- W1 (1440–1630 ms) measures residual noise in the stable overburden.
-- W2 (1660–1848 ms) maps RMS of monitor minus baseline across the reservoir. A large amplitude change can weaken correlation here.
-- W3 (1880–2064 ms) maps differential delay relative to W1 below the sand. Compare the center trace at IL 3128 / XL 4148 with the flanks.
+- W1 (220 to 80 ms above H1) measures residual noise in the stable overburden.
+- W2 (38 ms above H1 to 44 ms below H2) maps RMS of monitor minus baseline across the reservoir. A large amplitude change can weaken correlation here.
+- W3 (138 to 250 ms below H2) maps differential delay relative to W1 below the sand. Compare the center trace at IL 3128 / XL 4148 with the flanks.
 
 Choose zero Vp loss, density loss and noise for an identical-survey control. Noise percentages scale each preset’s own uniform noise amplitude. Delay and reflectivity readouts in the editor refer to full prescribed strength. The guided window buttons are available while the preset window definitions remain unchanged.
 

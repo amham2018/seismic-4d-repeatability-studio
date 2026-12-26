@@ -1,3 +1,47 @@
+let surfaces={};
+function referenceLabel(w){
+  if(w.surface==="between")return "H1 → H2";
+  return w.surface?w.surface.toUpperCase():w.relative?"Seabed":"Absolute";
+}
+function showSurfaces(){
+  for(const id of ["h1","h2"]){
+    const entry=surfaces[id];
+    $(id+"Info").textContent=entry?entry.name+" · "+entry.times.filter(Number.isFinite).length+" / "+n:"No picks";
+    $(id+"Use").disabled=!marks.size;
+  }
+}
+function setSurface(id,name,times){
+  surfaces={...surfaces,[id]:{name,times}};
+  showSurfaces();
+  invalidate();
+  showCoverage();
+}
+function setupSurfaces(){
+  for(const id of ["h1","h2"]){
+    $(id+"Use").onclick=()=>setSurface(id,"Section picks",Array.from({length:n},(_,i)=>marks.has(i)?time(marks.get(i)):null));
+    $(id+"File").onchange=async e=>{
+      const file=e.target.files[0],session=priorSetup;
+      e.target.value="";
+      if(!file)return;
+      try{
+        if(file.size>2500000)throw Error("Pick file exceeds 2.5 MB.");
+        const times=horizon(await file.text(),n,keys);
+        if(session===priorSetup)setSurface(id,file.name,times);
+      }catch(err){
+        if(session===priorSetup)invalidate(err.message+" Previous horizon retained.");
+      }
+    };
+  }
+}
+function showCoverage(){
+  if(editing!==$("windowDialog"))return;
+  const config=windowSettings(),bed=bedPicks||Array(n).fill($("bed").valueAsNumber);
+  const labels=config.windows.map((w,i)=>{
+    const ranges=bounds(w,bed,n,m,t0,dt,s,0,surfaces);
+    return "W"+(i+1)+"   "+ranges.filter(Boolean).length+" / "+n;
+  });
+  $("coverage").textContent="Complete traces    "+labels.join("    ·    ");
+}
 let bedPicks = null,
   winResult = null,
   loadId = 0;
@@ -17,12 +61,14 @@ function invalidate(msg = "Settings changed. Calculate maps to refresh.") {
 function windowSettings() {
   return {
     windows: [...$("winList").children].map((row) => ({
-      relative: row.querySelector("select").selectedIndex === 1,
+      relative: row.querySelector("select").value==="bed",
+      surface: row.querySelector("select").selectedIndex>=2?row.querySelector("select").value:undefined,
       start: row.querySelector(".from").valueAsNumber,
       end: row.querySelector(".to").valueAsNumber,
     })),
     bed: $("bed").value,
     picks: bedPicks,
+    surfaces,
     phase: $("phaseModel").value,
     train: $("train").value,
     taps: $("taps").value,
@@ -44,7 +90,10 @@ function syncList() {
   });
   $("train").value = prior || "off";
 }
-function addWindow(win = { relative: false, start: time(l), end: time(h) }) {
+function addWindow(win) {
+  if(!win)win=surfaces.h1&&surfaces.h2?{surface:"between",start:0,end:0}:
+    surfaces.h1||surfaces.h2?{surface:surfaces.h1?"h1":"h2",start:-40,end:40}:
+    {relative:false,start:time(l),end:time(h)};
   if ($("winList").children.length >= 8) {
     $("winMessage").textContent = "Up to eight windows per calculation.";
     return;
@@ -52,8 +101,16 @@ function addWindow(win = { relative: false, start: time(l), end: time(h) }) {
   const row = document.createElement("div");
   row.className = "row";
   row.innerHTML =
-    '<b></b><select aria-label="Time reference"><option>Absolute ms</option><option>Seabed + ms</option></select><input class="from" type="number" step="any" aria-label="Window start"> to <input class="to" type="number" step="any" aria-label="Window end"><button aria-label="Remove window">×</button>';
-  row.querySelector("select").selectedIndex = +win.relative;
+    '<b></b><select aria-label="Time reference"><option value="absolute">Absolute ms</option><option value="bed">Seabed + ms</option><option value="h1">H1 + ms</option><option value="h2">H2 + ms</option><option value="between">H1 → H2</option></select><input class="from" type="number" step="any" aria-label="Window start"> to <input class="to" type="number" step="any" aria-label="Window end"><button aria-label="Remove window">×</button>';
+  const select=row.querySelector("select");
+  select.value=win.surface||(win.relative?"bed":"absolute");
+  select.onchange=()=>{
+    const between=select.value==="between",absolute=select.value==="absolute";
+    row.querySelector(".from").value=absolute?time(l):between?0:-40;
+    row.querySelector(".to").value=absolute?time(h):between?0:40;
+    invalidate();
+    showCoverage();
+  };
   row.querySelector(".from").value = win.start;
   row.querySelector(".to").value = win.end;
   row.querySelector("button").onclick = () => {
@@ -61,10 +118,12 @@ function addWindow(win = { relative: false, start: time(l), end: time(h) }) {
     $("train").value = "off";
     syncList();
     invalidate();
+    showCoverage();
   };
   $("winList").append(row);
   syncList();
   invalidate();
+  showCoverage();
 }
 function clearPicks(picks = null) {
   loadId++;
@@ -75,8 +134,11 @@ function clearPicks(picks = null) {
     ? picks.filter(Number.isFinite).length + " / " + n + " seabed picks loaded"
     : "Constant reference time for all traces.";
   invalidate();
+  showCoverage();
 }
 function restoreWindows(config) {
+  surfaces=config.surfaces||{};
+  showSurfaces();
   $("winList").replaceChildren();
   config.windows.forEach(addWindow);
   for (const id of ["bed", "train", "taps", "damping"])
@@ -89,6 +151,7 @@ function restoreWindows(config) {
   );
 }
 function resetWindows() {
+  setupSurfaces();
   const pad = m >= 48 ? 11 : m >= 24 ? 4 : 0,
     mid = Math.floor(m / 2);
   const windows = [
@@ -110,6 +173,7 @@ function resetWindows() {
     $(id).oninput = () => {
       invalidate();
       durationLabel();
+      showCoverage();
     };
   $("target").onchange = $("metric").onchange = () => drawWindows(...current());
   $("pickFile").onchange = async (e) => {
@@ -142,10 +206,15 @@ function calculate(restored=null) {
       if (
         !Number.isFinite(win.start) ||
         !Number.isFinite(win.end) ||
-        win.end <= win.start
+        (win.surface!=="between" && win.end <= win.start)
       )
         throw Error("W" + (i + 1) + " needs a start and a later end.");
-      const v = bounds(win, picks, n, m, t0, dt, s, radius);
+      if(win.surface){
+        for(const id of win.surface==="between"?["h1","h2"]:[win.surface]){
+          if(!surfaces[id])throw Error("W"+(i+1)+" needs "+id.toUpperCase()+" picks.");
+        }
+      }
+      const v = bounds(win, picks, n, m, t0, dt, s, radius, surfaces);
       if (!v.some(Boolean))
         throw Error(
           "W" +
@@ -196,7 +265,7 @@ function drawWindows(r, c) {
     "W" +
     (i + 1) +
     " · " +
-    (def.relative ? "Seabed offsets " : "Absolute ") +
+    (referenceLabel(def)+(def.relative||def.surface?" offsets ":" ")) +
     def.start +
     " to " +
     def.end +
@@ -310,6 +379,7 @@ function exportWindows() {
       "Training window",
       ...titles.map((t) => "Before " + t),
       ...titles.map((t) => "Matched " + t),
+      "H1 ms","H2 ms",
     ].join(","),
   ];
   results.forEach(({ ranges, rows, operator }, i) => {
@@ -319,7 +389,7 @@ function exportWindows() {
       csv.push(
         [
           i + 1,
-          win.relative ? "Seabed" : "Absolute",
+          referenceLabel(win),
           win.start,
           win.end,
           j + 1,
@@ -330,6 +400,7 @@ function exportWindows() {
           operator ? (config.train === "each" ? i + 1 : +config.train + 1) : "",
           ...(row ? row[0] : Array(4).fill("")),
           ...(row && operator ? row[1] : Array(4).fill("")),
+          config.surfaces?.h1?.times[j],config.surfaces?.h2?.times[j],
         ]
           .map((x) => (typeof x === "number" && !isFinite(x) ? "" : x))
           .join(","),
@@ -361,6 +432,8 @@ function openSetup(id) {
     e.preventDefault();
     cancelSetup();
   };
+  showSurfaces();
+  showCoverage();
   editing.showModal();
   if (id === "operatorDialog") startMatch();
 }
@@ -518,7 +591,7 @@ function startMatch(){
       $(id).disabled=!sel.value||sel.value==="off";
       $(id).value=$(id).disabled?"":w[key];
     }
-    $("calcRef").textContent=!sel.value||!w?"":w.relative?"Seabed offsets":"Absolute time";
+    $("calcRef").textContent=!sel.value||!w?"":referenceLabel(w)+(w.relative||w.surface?" offsets":" time");
   }
   function changed(e){
     clearTimeout(fitTimer);
