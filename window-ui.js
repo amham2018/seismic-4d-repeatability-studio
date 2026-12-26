@@ -4,6 +4,7 @@ function referenceLabel(w){
   return w.surface?w.surface.toUpperCase():w.relative?"Seabed":"Absolute";
 }
 function showSurfaces(){
+  $("bedUse").disabled=!marks.size;
   for(const id of ["h1","h2"]){
     const entry=surfaces[id];
     $(id+"Info").textContent=entry?entry.name+" · "+entry.times.filter(Number.isFinite).length+" / "+n:"No picks";

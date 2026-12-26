@@ -176,3 +176,16 @@ html[data-theme=silver]{
 #windowDialog p{line-height:1.45}
 #windowDialog .feedback:empty{display:none}
 @media(max-width:600px){#windowDialog{padding:12px}#horizons span{width:80%}#windowDialog #winList input{width:66px}}
+#tracker{width:980px;max-width:96vw;max-height:94dvh;overflow:auto;padding:16px}
+#tracker h2{margin:0}
+#tracker .row{gap:9px;flex-wrap:wrap}
+#trackLayout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;margin:14px 0}
+#trackFields label:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 0;font-size:13px}
+#trackFields :is(input,select){width:148px;min-width:0;margin:0;padding:5px}
+#trackFields label[hidden]{display:none}
+#trackHelp,#trackProbe,#trackLegend,#trackGrid{font-size:12px;line-height:1.5}
+#trackPlan,#trackSlice{display:block;width:100%;height:clamp(130px,22vh,230px);margin:6px 0 10px;background:#071526}
+#trackPlan{cursor:crosshair}
+#trackStatus{padding:10px 0;margin:6px 0;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
+#trackView{min-width:0}
+@media(max-width:800px){#trackLayout{grid-template-columns:1fr}#trackFields label:not([hidden]){padding:2px 0}}

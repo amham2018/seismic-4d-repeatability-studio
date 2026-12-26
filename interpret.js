@@ -1,18 +1,28 @@
 // Picks are indexed by original trace, independent of section orientation.
 const marks = new Map(), pickHistory = [];
 let picking = false;
+const pickMeta=new Map();
+function replaceMarks(next,meta){
+  pickHistory.push({marks:new Map(marks),meta:new Map(pickMeta)});
+  marks.clear();pickMeta.clear();
+  for(const [i,j] of next)marks.set(i,j);
+  for(const [i,v] of meta)pickMeta.set(i,v);
+  syncMarks();draw();
+}
 function togglePick(value = !picking) {
   picking = value;
   $("pencil").setAttribute("aria-pressed", String(value));
   $("pencil").textContent = value ? "Picking · Esc to stop" : "Pick horizon";
 }
 function syncMarks() {
+  $("clearMarks").disabled=!marks.size;
   $("undoPick").disabled = !pickHistory.length;
   $("pickOut").disabled = !marks.size;
   $("countPicks").textContent = marks.size + " picks · save in Projects";
 }
 function clearInterpretation() {
   marks.clear();
+  pickMeta.clear();
   pickHistory.length = 0;
   togglePick(false);
   syncMarks();
@@ -20,8 +30,16 @@ function clearInterpretation() {
 }
 function reversePick() {
   if (!pickHistory.length) return;
-  const [i,j] = pickHistory.pop();
-  if (j === undefined) marks.delete(i); else marks.set(i,j);
+  const prior=pickHistory.pop();
+  if(prior.marks){
+    marks.clear();pickMeta.clear();
+    for(const [i,j] of prior.marks)marks.set(i,j);
+    for(const [i,p] of prior.meta)pickMeta.set(i,p);
+  }else{
+    const [i,j,p]=prior;
+    if(j===undefined)marks.delete(i);else marks.set(i,j);
+    if(p)pickMeta.set(i,p);else pickMeta.delete(i);
+  }
   syncMarks();
   draw();
 }
@@ -54,14 +72,32 @@ function recordPick(e,el) {
   const i = traceAt(e), q = plots.indexOf(el), mode = $("snapMode").selectedIndex;
   const value = t => q===0 ? A[t][i] : B[t-s]?.[i] - (q===2 ? A[t][i] : 0);
   if (!Number.isFinite(value(j))) return false;
-  if (mode) {
+  if(mode>=3){
+    const sign=mode===3?1:-1;
+    const center=indices.indexOf(i);
+    let nearest;
+    for(let d=1;d<indices.length&&nearest===undefined;d++){
+      for(const x of [center-d,center+d]){
+        if(marks.has(indices[x])){nearest=indices[x];break}
+      }
+    }
+    const hit=nearest===undefined?snapEvent(A,i,j,sign,4):
+      followEvent(A,{i:nearest,j:marks.get(nearest),sign},i,j,
+        {low:zoomed?l:0,high:zoomed?h:m-1,step:5,radius:7,cut:.7})?.j;
+    if(hit==null||(zoomed&&(hit<l||hit>h))){
+      $("probe").textContent="No matching baseline event. Move closer or place a manual seed.";
+      return false;
+    }
+    j=hit;
+  }else if (mode) {
     const origin = j, sign = mode===1 ? 1 : -1;
     for (let d=1;d<=4;d++) for (const t of [origin-d,origin+d]) {
       if (t < (zoomed?l:0) || t > (zoomed?h:m-1)) continue;
       if (sign*value(t)>sign*value(j)) j=t;
     }
   }
-  pickHistory.push([i,marks.get(i)]);
+  pickHistory.push([i,marks.get(i),pickMeta.get(i)]);
+  pickMeta.delete(i);
   marks.set(i,j);
   syncMarks();
   return true;
@@ -75,6 +111,7 @@ function overlayPicks(c,w,height,top,bottom) {
   indices.forEach((i,x)=>{
     const j=marks.get(i);
     if (j===undefined || j<top || j>bottom) return;
+    c.fillStyle=pickColor(pickMeta.get(i)?.kind);
     c.beginPath();
     c.arc(43+(x+.5)*w/indices.length,23+(j-top+.5)*height/(bottom-top+1),3.5,0,2*Math.PI);
     c.fill(); c.stroke();

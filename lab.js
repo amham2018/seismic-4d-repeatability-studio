@@ -390,11 +390,12 @@ function areaTools(){
 const labFields=["lagRadius","minPeak","attribute","clipMap","fenceMode","fenceGain"];
 function saveAnalysis(){
   return {reference:$("refWindow").value,op:winResult?.results[0].operator??null,box,window:$("labWindow").selectedIndex,
-    stage:$("stage").value,marks:[...marks],fields:Object.fromEntries(labFields.map(id=>[id,$(id).value]))};
+    stage:$("stage").value,marks:[...marks],pickMeta:[...pickMeta],fields:Object.fromEntries(labFields.map(id=>[id,$(id).value]))};
 }
 function restoreAnalysis(saved){
   if(!saved)return;
   for(const id of labFields)$(id).value=saved.fields[id];
+  for(const [ix,p] of saved.pickMeta||[])pickMeta.set(ix,p);
   for(const [ix,j] of saved.marks)marks.set(ix,j);
   syncMarks();
   box=saved.box;

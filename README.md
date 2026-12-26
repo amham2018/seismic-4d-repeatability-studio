@@ -2,6 +2,18 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## Horizon tracking · v5.7.0
+
+Open **Auto track** on the ribbon or in Sections. The tracker works on baseline amplitudes in a browser worker. Full 3D tracking uses sorted inline and crossline neighbors on complete rectangular surveys. Other data use acquisition order in a single section. Distances are in bins. Verify line spacing and registration first.
+
+1. **Seabed · first event** — Set From and To around the expected water bottom. Choose polarity and a detection threshold relative to each trace’s largest absolute amplitude in that gate. The earliest qualifying extremum needs at least one neighboring match within the step and correlation limits. Inspect the result for coherent noise, multiples and false first arrivals. The demos contain idealized reflectors with no independently labeled seabed.
+2. **Seeded XCOR** — Place baseline seeds with **Pick horizon** in Sections or click events in the preview section. Preview seeds remain temporary until accepted. Start on the same event on both sides of major faults. The interactive XCOR guide snaps the first seed to a local extremum and searches ±5 samples around subsequent clicks against the closest pick on the line (15 samples, minimum correlation 0.7). For automatic tracking, choose a peak, trough or either polarity. Seeds stay fixed. Select a loaded seabed, H1 or H2 to predict local dip. The maximum step then applies to the residual displacement. Missing guide picks stop propagation.
+3. **Interpolate picks** — Set Max gap in bins. Opposing picks along rows, columns and diagonals support inverse-squared-span weighted interpolation. Optional local triangles fill enclosed bins from scattered picks on a 3D grid. The step limit screens excessive slopes. Fills are rounded to samples, cannot seed additional fills in the same pass, and are not measured events. Set gap to zero in the other modes to leave holes open.
+
+The tracker uses a centered, zero-mean normalized cross-correlation over twice the selected half-width plus one sample. Optional three-sample smoothing uses weights ¼, ½, ¼ before detection and correlation. Seeded propagation requires the chosen polarity and at least 20% of the source amplitude magnitude. It prioritizes strong local matches with small residual steps. Local correlation does not establish geological continuity. Repeated events can cause cycle skips and interpolation can bridge faults. Check multiple sections before use.
+
+**Preview** shows pick time, coverage or local XCOR. Click the map to inspect a section. Yellow points are seeds, cyan points are seismic picks and orange points are fills. **QC CSV** records the source and correlation. **Accept picks** updates Sections and supports Undo. Seabed detection replaces picks in scope. **Accept & set windows** stages the detected seabed and a seabed-relative W1 for review. For other methods, use **Use section picks** beside H1, H2 or Seabed. Apply the windows to retain a separate copy. Clear picks before seeding a different reflector. Save in Projects to retain your work.
+
 ## Horizon windows · v5.6.0
 
 Open **Set windows**. Synthetic pairs start with two baseline horizons. Reservoir models use the actual top and base of the sand, including local thickness changes. North Sea models use baseline reflector 18 and reflector 21. Each trace uses the same time boundaries for both vintages after the selected monitor shift, so the windows preserve the measured time change.
@@ -93,7 +105,7 @@ Projects stores survey arrays, notes, gate, shift, threshold and navigation loca
 
 ## Window maps and matching (3.1)
 
-Open **Window maps** and set up to eight independent W1–W8 intervals. Absolute limits are survey times in ms. Seabed limits are signed offsets in ms added to a common time or each trace's baseline seabed pick. For example, 20 to 120 with a pick at 1320 covers 1340–1440 ms. Import picks as CSV with optional header `trace,time_ms` (1-based acquisition order) or `inline,crossline,time_ms` (unique header pairs). No interpolation or automatic seabed detection is performed.
+Open **Window maps** and set up to eight independent W1–W8 intervals. Absolute limits are survey times in ms. Seabed limits are signed offsets in ms added to a common time or each trace's baseline seabed pick. For example, 20 to 120 with a pick at 1320 covers 1340–1440 ms. Import picks as CSV with optional header `trace,time_ms` (1-based acquisition order) or `inline,crossline,time_ms` (unique header pairs). CSV import leaves gaps open. Use Auto track in Sections for detection and interpolation.
 
 Choose Off to map without matching, or select one window to train a shared operator. Click Apply windows or Apply operator, then select the display window and attribute. Each map pair shares a color scale. The Sections shift carries over, but its time gate is independent. Endpoints are inclusive, rounded inward. Missing picks and incomplete windows are excluded from both sides. For a filter with 2r+1 taps, the shifted monitor must also have r available samples on either side. Filtering can use context just outside the window. Leave a gap between training and validation to avoid shared context.
 
