@@ -4,35 +4,31 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v3.3.0</title>
-  <link rel="stylesheet" href="studio.css?v=3.3.0" />
-  <header>
-    <svg
-      width="35"
-      height="36"
-      viewBox="0 0 36 36"
-      stroke="#50dfbf"
-      stroke-width="3"
-      stroke-linecap="round"
-    >
-      <path d="M3 16v5m6-12v18m6-24v30m6-21v12m6-16v20m6-13v6" /></svg
-    ><strong>Strata</strong
-    ><button
-      class="release"
-      onclick="document.getElementById('updates').showModal()"
-    >
-      v3.3.0 · What’s new</button
-    ><span class="dim wide"> &nbsp; / &nbsp; 4D Repeatability Studio</span
-    ><button class="push" onclick="projects()">Projects</button
-    ><button onclick="$('guide').showModal()">Guide</button
-    ><button onclick="$('modal').showModal()">
-      ↑ &nbsp; Import surveys · SEG-Y / CSV / Vp</button
-    ><button class="primary" onclick="save()">↓ &nbsp; Export CSV</button>
-  </header>
+  <title>Strata · 4D Repeatability Studio v4.0.0</title>
+  <link rel="stylesheet" href="studio.css?v=4.0.0" />
+  <link rel="stylesheet" href="desktop.css?v=4.0.0" />
+<header>
+<button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
+<svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
+<strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
+<span id="docTitle"></span>
+<button class="release" onclick="$('updates').showModal()">v4.0.0 · What’s new</button>
+<button onclick="$('guide').showModal()">Help</button>
+</header>
+<div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
+<aside id="explorer">
+<div class="dockHead">Project explorer<button aria-label="Collapse explorer" onclick="$('dock').click()">‹</button></div>
+<div id="tree"></div>
+<div class="dockHead">Properties</div>
+<dl id="props"></dl>
+<div class="dockHead">Active trace</div>
+<dl id="live"></dl>
+</aside>
+<div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 3.3</h2>
+    <h2>What’s new in Strata 4.0</h2>
     <p>
-      In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Export picks before switching datasets. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
+      Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Export picks before switching datasets. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
       Pick a map bin and choose Inspect section to review the original surveys.
     </p>
@@ -70,15 +66,7 @@
     <div id="saved"></div>
     <button onclick="$('library').close()">Close</button>
   </dialog>
-  <main>
-    <section>
-      <div>
-        <h1>4D interpretation workspace</h1>
-        <span id="name" class="dim"></span>
-      </div>
-      <span class="tag push" id="source">Synthetic demo</span
-      ><button onclick="demo()">Reset demo</button>
-    </section>
+  <main><section class="projectStrip"><span id="name"></span><span id="source" class="tag push"></span></section>
     <div class="grid" id="cards"></div>
     <nav class="row">
       <button data-view="windows">Window maps</button
@@ -192,15 +180,7 @@
     <div id="windows" hidden>
       <div class="panel">
         <div class="row bar">
-          <button
-            class="primary"
-            id="editWindows"
-            onclick="openSetup('windowDialog')"
-          >
-            Set windows</button
-          ><button id="editOperator" onclick="openSetup('operatorDialog')">
-            1D matching operator</button
-          ><small id="winShift"></small
+          <small id="winShift"></small
           ><button class="push" onclick="show('sections')">
             Inspect section ↗
           </button>
@@ -484,8 +464,8 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=3.3.0"></script>
-  <script src="window-ui.js?v=3.3.0"></script>
-  <script src="workbench.js?v=3.3.0"></script>
-  <script src="interpret.js?v=3.3.0"></script><script src="studio.js?v=3.3.0"></script>
+  <script src="windowing.js?v=4.0.0"></script>
+  <script src="window-ui.js?v=4.0.0"></script>
+  <script src="workbench.js?v=4.0.0"></script>
+  <script src="interpret.js?v=4.0.0"></script><script src="desktop.js?v=4.0.0"></script><script src="studio.js?v=4.0.0"></script>
 </html>

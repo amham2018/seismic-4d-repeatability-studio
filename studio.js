@@ -352,6 +352,7 @@ function show(id) {
     $("expand").textContent="Focus mode";
     togglePick(false);
   }
+  if(view!==id) document.querySelector("main").scrollTop=0;
   view = id;
   for (const b of document.querySelectorAll("nav button")) {
     const active = b.dataset.view === id;
@@ -385,6 +386,7 @@ function refresh() {
     fmt(s * dt) +
     " ms";
   $("summary").title = sourceInfo;
+  updateDesktop(flagged);
   if (view === "quality") {
     let ids = stats
       .map((_, i) => i)
@@ -634,6 +636,7 @@ $("gain").oninput = draw;
 $("palette").onchange = draw;
 window.onresize = draw;
 $("processing").append($("controls"));
+setupDesktop();
 initInterpretation();
 initialize();
 demo();
