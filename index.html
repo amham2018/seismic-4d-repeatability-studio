@@ -4,12 +4,12 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v5.8.0</title>
-  <link rel="stylesheet" href="studio.css?v=5.8.0" />
-  <link rel="stylesheet" href="desktop.css?v=5.8.0" />
-<link rel="stylesheet" href="lab.css?v=5.8.0" />
-<link rel="stylesheet" href="workspace.css?v=5.8.0">
-<link rel="stylesheet" href="themes.css?v=5.8.0"><header>
+  <title>Strata · 4D Repeatability Studio v6.0.0</title>
+  <link rel="stylesheet" href="studio.css?v=6.0.0" />
+  <link rel="stylesheet" href="desktop.css?v=6.0.0" />
+<link rel="stylesheet" href="lab.css?v=6.0.0" />
+<link rel="stylesheet" href="workspace.css?v=6.0.0">
+<link rel="stylesheet" href="themes.css?v=6.0.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
@@ -17,7 +17,7 @@
 <button id="theme" popovertarget="themes" aria-label="Choose workspace theme">
 <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path fill="currentColor" d="M8 1.5a6.5 6.5 0 0 1 0 13z"/></svg>
 <span>Themes</span><svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
-<button class="release" onclick="$('updates').showModal()">v5.8.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v6.0.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="themes" popover="auto" role="group" aria-label="Workspace themes">
@@ -36,7 +36,8 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 5.8</h2>
+    <h2>What’s new in Strata 6.0</h2>
+    <p>Review paired surveys and window coverage in Deliverables. Import a trace block from larger SEG-Y files, verify header geometry and export monitor or difference seismic over common support. Inspect signed amplitude slices within an interval in 4D analysis.</p>
     <p>Pick horizon opens a baseline section with a horizon list. Draw across traces, guide a segment with baseline XCOR, or erase a range. Right-click ends a segment. Ctrl+Z and Ctrl+Y undo and redo on the selected horizon. Save in Projects to retain all horizons.</p>
     <p>Open Auto track to pick the first coherent seabed event, follow seeded peaks or troughs with cross-correlation, or interpolate bounded gaps. Check the preview before accepting. Use Set windows to assign the picks as a seabed or interval boundary.</p>
     <p>Analysis windows follow baseline horizons. In Set windows, choose H1 or H2 for a single surface, or H1 → H2 to follow both boundaries. Load CSV horizons or copy section picks. The 4D section shows the actual window at each trace.</p>
@@ -115,14 +116,19 @@
 <div id="lab" hidden>
       <div id="labError" role="alert" hidden></div>
       <div id="labBody">
+        <div id="runBar"><button onclick="$('modal').showModal()">Import pair</button><button id="reviewInput" onclick="openDelivery()">Survey QC</button>
+        <button onclick="show('sections')">Alignment</button><button onclick="$('editWindows').click()">Windows</button>
+        <button onclick="$('editOperator').click()">Matching</button>
+        <span id="runSummary"></span><button class="primary" id="deliveryButton" onclick="openDelivery()">Deliverables ↗</button></div>
         <div class="bench">
           <label>Interval<select id="labWindow"></select></label>
           <label>Monitor<select id="stage"><option value="raw">Before FIR</option><option value="post">Matched</option></select></label>
           <label>Attribute<select id="attribute">
             <option value="relative">Interval Δt − reference (ms)</option><option value="delay">Residual delay (ms)</option><option value="nrms">NRMS (%)</option>
             <option value="db">RMS ratio (dB)</option><option value="gain">Matching gain (M to B)</option><option value="amp">RMS change (%)</option><option value="corr">Zero-lag similarity</option>
-            <option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
+            <option value="sliceDiff">Slice · monitor − baseline</option><option value="sliceBase">Slice · baseline</option><option value="sliceMon">Slice · monitor</option><option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
           </select></label>
+          <label id="sliceControl" hidden>Interval position (%)<select id="sliceDepth"></select></label>
           <label id="refLabel">Reference<select id="refWindow"></select></label>
           <label>Lag (± samples)<select id="lagRadius"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select></label>
           <label>Min. peak r<select id="minPeak"><option>0</option><option>0.5</option><option selected>0.7</option><option>0.8</option><option>0.9</option><option>0.95</option></select></label>
@@ -555,13 +561,29 @@
       samples. <span class="push">All processing stays in your browser.</span>
     </footer>
   </main>
+  <dialog id="delivery" aria-labelledby="deliveryTitle">
+    <div class="row"><h2 id="deliveryTitle">4D deliverables</h2><button class="push" onclick="$('delivery').close()" aria-label="Close deliverables">×</button></div>
+    <div id="pairReview"></div>
+    <div id="deliveryWarnings"></div>
+    <div class="row"><b>Window performance</b><small id="deliveryStage" class="push"></small></div>
+    <div id="performance"></div>
+    <p id="matchReview"></p>
+    <div class="row"><button onclick="saveLab()">Active attributes CSV</button><button onclick="saveAllGates()">All intervals CSV</button>
+    <button onclick="saveRecord()">Run JSON</button><button onclick="$('delivery').close();show('report')">QC report</button></div>
+    <fieldset><legend>Seismic output · baseline trace order</legend>
+    <div class="row"><select id="productKind" aria-label="Output seismic"><option value="difference">Monitor − baseline</option><option value="monitor">Processed monitor</option></select>
+    <select id="productFormat" aria-label="Output file type"><option value="segy">SEG-Y Rev 1 · IEEE</option><option value="csv">Matrix CSV</option></select>
+    <button class="push" id="exportSeismic" onclick="exportProduct()">Export seismic</button>
+    <button class="primary" id="bundle" onclick="exportProduct(true)">Download package (.zip)</button></div>
+    <p id="productSupport"></p>
+    <small>Full common time support, independent of map clipping and ROI. Excluded traces are zero-filled and marked dead in SEG-Y. The package contains the selected seismic output, both attribute tables, interpreted horizons and the run JSON.</small>
+    </fieldset>
+    <div id="deliveryError" role="alert"></div>
+  </dialog>
   <dialog id="modal">
     <h2>Import baseline and monitor</h2>
     <p class="dim">
-      Select two co-registered SEG-Y sections or small volumes (.sgy or .segy)
-      or two headerless CSV matrices (rows are samples). Files stay local. Up to
-      48 MB and 2 million values each. Confirm trace order before interpreting
-      results.
+      Post-stack SEG-Y or headerless CSV. Processing stays local. Select up to 2 million amplitudes per survey. CSV files can be up to 48 MB. Confirm spatial registration independently.
     </p>
     <label
       >Baseline<input type="file" id="base" accept=".csv,.sgy,.segy" /></label
@@ -573,6 +595,18 @@
 <label>Depth step (m)<input id="dz" type="number" value="5"></label>
 <label>Frequency (Hz)<input id="hz" type="number" value="30"></label>
 <label id="dxrow">Trace spacing (m)<input id="dx" type="number" value="10"></label></section>
+<fieldset id="segBlock" hidden>
+ <legend>SEG-Y selection · 1-based and inclusive</legend>
+ <div class="pairRange">
+ <label>First trace<input id="block-first" type="number" min="1" placeholder="1"></label>
+ <label>Last trace<input id="block-last" type="number" min="2" placeholder="All"></label>
+ <label>First sample<input id="block-start" type="number" min="1" placeholder="1"></label>
+ <label>Last sample<input id="block-end" type="number" min="2" placeholder="All"></label>
+ </div>
+ <small id="fileLayout"></small>
+ <label><input type="checkbox" id="reorder"> Match unique IL/XL bins when trace order differs</label>
+ <label><input type="checkbox" id="acceptXY"> I verified registration despite CDP coordinate differences</label>
+</fieldset>
 <div id="sampling">
       <small>CSV sampling · SEG-Y uses embedded headers</small
       ><label
@@ -663,12 +697,14 @@
     <button class="primary push" id="generate">Generate pair</button></div>
     <small>Generation replaces this session. Save work in Projects first. CSV rows are samples at 2 ms, columns are traces in IL/XL order.</small>
   </dialog>
-  <script src="geology.js?v=5.8.0"></script>
-  <script src="catalog.js?v=5.8.0"></script>
-  <script src="modeling.js?v=5.8.0"></script>
-  <script src="windowing.js?v=5.8.0"></script>
-  <script src="window-ui.js?v=5.8.0"></script>
-  <script src="workbench.js?v=5.8.0"></script>
-  <script src="tracking.js?v=5.8.0"></script><script src="tracker-ui.js?v=5.8.0"></script><script src="picker.js?v=5.8.0"></script><script src="interpret.js?v=5.8.0"></script><script src="desktop.js?v=5.8.0"></script><script src="science.js?v=5.8.0"></script><script src="lab.js?v=5.8.0"></script><script src="signature.js?v=5.8.0"></script><script src="studio.js?v=5.8.0"></script>
+  <script src="deliverables.js?v=6.0.0"></script>
+  <script src="delivery-ui.js?v=6.0.0"></script>
+  <script src="geology.js?v=6.0.0"></script>
+  <script src="catalog.js?v=6.0.0"></script>
+  <script src="modeling.js?v=6.0.0"></script>
+  <script src="windowing.js?v=6.0.0"></script>
+  <script src="window-ui.js?v=6.0.0"></script>
+  <script src="workbench.js?v=6.0.0"></script>
+  <script src="tracking.js?v=6.0.0"></script><script src="tracker-ui.js?v=6.0.0"></script><script src="picker.js?v=6.0.0"></script><script src="interpret.js?v=6.0.0"></script><script src="desktop.js?v=6.0.0"></script><script src="science.js?v=6.0.0"></script><script src="lab.js?v=6.0.0"></script><script src="signature.js?v=6.0.0"></script><script src="studio.js?v=6.0.0"></script>
 </html>
 

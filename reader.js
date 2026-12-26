@@ -82,7 +82,7 @@ function csv(text, d, t) {
   });
   return { data, d, t, format: "CSV", keys: [] };
 }
-function segy(buf) {
+function layout(buf,total=buf.byteLength) {
   const v = new DataView(buf),
     u = (p) => v.getUint16(p),
     i = (p) => v.getInt16(p);
@@ -100,15 +100,21 @@ function segy(buf) {
     intervalUs = u(3216),
     d = intervalUs / 1000,
     stride = 240 + bytes * m,
-    n = (buf.byteLength - first) / stride;
+    n = (total - first) / stride;
   check(
-    d && Number.isInteger(n),
+    d && n>=2 && m>=2 && Number.isInteger(n),
     "Check interval, fixed trace length and file completeness.",
   );
-  size(n, m);
-  const t = i(first + 108),
-    data = Array.from({ length: m }, () => new Float64Array(n)),
-    keys = [];
+  return {first,m,intervalUs,d,stride,n,code,bytes,rev};
+}
+function segy(buf,header=layout(buf),range={}) {
+  const {first,m:full,intervalUs,d,stride,n,code,bytes,rev}=header;
+  const from=range.sample??0,m=range.count??full;
+  check(Number.isInteger(from)&&from>=0&&Number.isInteger(m)&&from+m<=full,"Invalid SEG-Y sample range.");
+  size(n,m);
+  const v=new DataView(buf),u=p=>v.getUint16(p),i=p=>v.getInt16(p);
+  const origin=i(first+108),t=origin+from*d,
+    data=Array.from({length:m},()=>new Float64Array(n)),keys=[],headers=[],dead=[],coordinates=[];
   function value(p) {
     if (code === 5) return v.getFloat32(p);
     if (code === 2) return v.getInt32(p);
@@ -123,29 +129,50 @@ function segy(buf) {
   for (let a = 0; a < n; a++) {
     const p = first + a * stride;
     check(
-      (u(p + 114) || m) === m &&
+      (u(p + 114) || full) === full &&
         (u(p + 116) || intervalUs) === intervalUs &&
-        i(p + 108) === t,
+        i(p + 108) === origin,
       "Inconsistent sampling or delay at trace " + (a + 1),
     );
     const il = v.getInt32(p + 188),
       xl = v.getInt32(p + 192);
-    keys.push(rev && (il || xl) ? il + "/" + xl : "");
+    keys.push(rev ? il + "/" + xl : "");
+    headers.push(new Uint8Array(buf.slice(p,p+240)));
+    if(!rev)headers[a].fill(0,180,188); // Rev 0 does not define CDP X/Y here.
+    dead.push([2,3].includes(i(p+28)));
+    const scalar=i(p+70),scale=scalar<0?-1/scalar:scalar||1;
+    const x=v.getInt32(p+180),y=v.getInt32(p+184);
+    coordinates.push(rev&&(x||y)?[x*scale,y*scale,i(p+88)]:null);
+    check(!rev||[0,1,-1].includes(i(p+214)),"Unsupported SEG-Y time scalar. Normalize the trace headers first.");
     for (let j = 0; j < m; j++) {
-      const x = value(p + 240 + j * bytes);
+      const x = value(p + 240 + (from+j) * bytes);
       check(Number.isFinite(x), "Nonfinite amplitude at trace " + (a + 1));
       data[j][a] = x;
     }
   }
+  if(keys.every(x=>x==="0/0"))keys.fill("");
   return {
-    data,
-    d,
-    t,
-    keys,
+    data,d,t,keys,headers,dead,coordinates,
     format: "SEG-Y " + (rev ? 1 : 0) + " · format " + code,
   };
 }
-function pair(a, b) {
+async function readBlock(file,range={}){
+  const main=await file.slice(0,3600).arrayBuffer(),head=layout(main,file.size);
+  const first=(range.first??1)-1,last=range.last??head.n;
+  const sample=(range.start??1)-1,count=(range.end??head.m)-sample;
+  check(Number.isInteger(first)&&Number.isInteger(last)&&first>=0&&last<=head.n&&last>first,
+    "Trace range must be inside 1–"+head.n+".");
+  check(Number.isInteger(sample)&&Number.isInteger(count)&&sample>=0&&sample+count<=head.m,
+    "Sample range must be inside 1–"+head.m+".");
+  const n=last-first;
+  size(n,count);
+  check(head.stride*n<=128000000,"Selected trace block exceeds 128 MB. Reduce the trace range.");
+  const start=head.first+first*head.stride;
+  const section=segy(await file.slice(start,start+n*head.stride).arrayBuffer(),{...head,first:0,n},{sample,count});
+  section.selection={fileTraces:head.n,fileSamples:head.m,first:first+1,last,start:sample+1,end:sample+count};
+  return section;
+}
+function pair(a,b,reorder=false) {
   check(
     a.data.length === b.data.length &&
       a.data[0].length === b.data[0].length &&
@@ -153,41 +180,74 @@ function pair(a, b) {
       a.t === b.t,
     "Dimensions, interval and first sample must match.",
   );
-  check(
-    a.keys.length === b.keys.length && a.keys.every((x, i) => x === b.keys[i]),
-    "Inline/crossline headers differ. Reorder and co-register the surveys before importing.",
-  );
-  return a.keys.length &&
-    a.keys.every(Boolean) &&
-    new Set(a.keys).size === a.keys.length
-    ? "IL/XL headers matched"
-    : "Paired by position · verify trace order";
+  const n=a.data[0].length;
+  check(a.keys.length===b.keys.length,"Geometry header count differs.");
+  if(!a.keys.some(Boolean)&&!b.keys.some(Boolean))return "Paired by position · verify trace order";
+  check(a.keys.every(Boolean)&&b.keys.every(Boolean),"Incomplete IL/XL header coverage.");
+  check(new Set(a.keys).size===n&&new Set(b.keys).size===n,"Duplicate IL/XL bins. Supply one post-stack trace per bin.");
+  let mode="IL/XL headers matched";
+  if(a.keys.some((key,i)=>key!==b.keys[i])){
+    check(reorder,"Inline/crossline headers differ. Enable bin matching only for identical IL/XL sets.");
+    const lookup=new Map(b.keys.map((key,j)=>[key,j]));
+    const order=a.keys.map(key=>lookup.get(key));
+    check(order.every(Number.isInteger),"The selected blocks do not contain identical IL/XL bins.");
+    b.data=b.data.map(row=>Float64Array.from(order,i=>row[i]));
+    for(const field of ["keys","coordinates","dead","headers"])if(b[field])b[field]=order.map(i=>b[field][i]);
+    b.order=order.map(i=>i+1);
+    mode="Monitor reordered by IL/XL";
+  }
+  return mode;
+}
+function inspectPair(a,b,mode,files){
+  const excluded=[],reasons=[],coordinateIssues=[],count=a.data[0].length;
+  let compared=0,mismatch=0,maxOffset=0,unitsMismatch=0;
+  for(let i=0;i<count;i++){
+    const x=a.coordinates?.[i],y=b.coordinates?.[i];
+    if(x&&y){
+      if(x[2]!==y[2]){unitsMismatch++;coordinateIssues.push({trace:i+1,baseline:x,monitor:y})}
+      else{
+        compared++;
+        const distance=Math.hypot(x[0]-y[0],x[1]-y[1]);
+        if(distance>1e-6){mismatch++;coordinateIssues.push({trace:i+1,baseline:x,monitor:y,distance})}
+        maxOffset=Math.max(maxOffset,distance);
+      }
+    }
+    const reason=[a,b].map((s,k)=>s.dead?.[i]?"dead/dummy":s.data.some(row=>row[i]!==0)?"":"zero energy")
+      .map((reason,k)=>reason?(k?"Monitor ":"Baseline ")+reason:"").filter(Boolean).join(" + ");
+    excluded.push(!!reason);reasons.push(reason);
+  }
+  check(!excluded.every(Boolean),"No usable pairs. Every trace is dead, dummy or missing energy.");
+  return {mode,files:files.map(f=>({name:f.name,bytes:f.size})),selection:[a.selection,b.selection],
+    formats:[a.format,b.format],compared,mismatch,maxOffset,unitsMismatch,coordinateIssues,excluded,reasons,
+    order:b.order||null,coordinates:a.coordinates,headers:a.headers};
 }
 if (typeof self !== "undefined")
-  self.onmessage = async ({ data: { files, d, t,opt } }) => {
+  self.onmessage = async ({ data: { files, d, t,opt,range,reorder } }) => {
     try {
       const sections = [];
       for (const file of files) {
-        check(file.size <= 48000000, "Maximum file size is 48 MB.");
+        if(/\.csv$/i.test(file.name))check(file.size <= 48000000, "Maximum file size is 48 MB.");
         try {
           sections.push(
             /\.csv$/i.test(file.name)
               ? csv(await file.text(), d, t)
-              : segy(await file.arrayBuffer()),
+              : await readBlock(file,range),
           );
         } catch (e) {
           throw Error(file.name + " — " + e.message);
         }
       }
       const [a, b] = sections,
-        mode = pair(a, b);
+        mode = pair(a,b,reorder);
       if(opt)synth(sections,opt);
+      const audit=inspectPair(a,b,mode,files);
+      delete a.headers;delete b.headers;
       self.postMessage(
-        { a, b, mode:opt?a.format:mode },
+        {a,b,audit,mode:opt?a.format:mode},
         sections.flatMap((x) => x.data.map((row) => row.buffer)),
       );
     } catch (e) {
       self.postMessage({ error: e.message });
     }
   };
-if (typeof module !== "undefined") module.exports = { csv, segy, pair, synth };
+if (typeof module !== "undefined") module.exports = { csv, segy, pair, synth,layout,readBlock,inspectPair };

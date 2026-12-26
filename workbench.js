@@ -372,7 +372,7 @@ async function listLocal() {
           return;
         keys = p.keys;
         sourceInfo = p.sourceInfo;
-        loadPair(p.A, p.B, p.dt, p.t0, p.name, p.model || null);
+        loadPair(p.A, p.B, p.dt, p.t0, p.name, p.model || null,null,p.surveyAudit||null);
         $("source").textContent = p.source;
         for (const field of fields) $(field).value = p.values[field] ?? $(field).defaultValue;
         threshold = +$("limit").value;
@@ -419,7 +419,7 @@ async function saveLocal() {
   $("storeProject").disabled = true;
   try {
     await localData("add", {
-      title,version:releaseVersion,model:activeModel,
+      title,version:releaseVersion,model:activeModel,surveyAudit,
       A,
       B,
       keys,

@@ -2,6 +2,10 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## 4D deliverables · v6.0.0
+
+[Read the audit and operating procedure](AUDIT.md). Start with **Import pair** for field data. **Deliverables** reviews registration, window coverage, validation and the selected processing stage. Use the **Slice** attributes to compare the same normalized position within an interval. **Download package** exports the chosen seismic product, both attribute tables, run record and interpreted horizons together.
+
 ## Horizon interpretation · v5.8.0
 
 Choose **Pick horizon** to open a baseline section. The Horizons panel manages independent surfaces. Create or duplicate a horizon, change its name or color, toggle visibility, or lock it. Import a CSV or use **From surface** to copy H1, H2 or the seabed onto the nearest survey samples. Keep the original surfaces for sub-sample work. Only adjacent picks are joined. Toggle **Show nodes** to inspect individual picks. Orange nodes indicate interpolated bins.
@@ -58,7 +62,7 @@ These are illustrative acoustic models with prescribed velocity, density and thi
 
 ## Survey input
 
-Import two co-registered numeric CSV matrices with identical dimensions. Rows run from earliest to latest time and columns are traces in matching order. Omit headers, coordinates and blank cells. Enter the shared sample interval and first time in milliseconds. For SEG-Y use two fixed-length, big-endian revision 0 or 1 sections (formats 1, 2, 3, 5, 8). Sampling comes from the binary header and time origin from trace delay. Rev 1 inline and crossline headers are checked in order when present. Verify registration independently. No coordinate transformation, resampling or trace weighting is applied. Maximum 48 MB and 2 million amplitudes per section.
+Import two co-registered numeric CSV matrices with identical dimensions. Rows run from earliest to latest time and columns are traces in matching order. Omit headers, coordinates and blank cells. Enter the shared sample interval and first time in milliseconds. For SEG-Y use two fixed-length, big-endian revision 0 or 1 sections (formats 1, 2, 3, 5, 8). Sampling comes from the binary header and time origin from trace delay. Rev 1 inline and crossline headers are checked in order when present. Verify registration independently. No coordinate transformation, resampling or trace weighting is applied. Select up to 2 million amplitudes per survey. CSV files are limited to 48 MB. The selected SEG-Y trace records may occupy up to 128 MB.
 
 Pick a trace on any section. Display gain and palette only affect rendering. The difference is shifted monitor minus baseline. Positive shifts delay the monitor. The gate controls retain the requested range. Only overlapping samples enter the comparison. Auto-align maximizes signed normalized correlation over a common interior using integer shifts up to the selected limit (1–50 samples, default 10) or a quarter of the gate, whichever is smaller. A missing, tied, nonpositive or boundary peak leaves the shift unchanged. Check the reported search range, sampled peak and overlap before interpreting the result. A shift change invalidates any previously fitted filter. Refit on a stable calibration interval.
 
@@ -111,7 +115,7 @@ Run `node --test *.test.js`. With the HTTP server running, Python Playwright ins
 
 ## Version 3 workspace
 
-Window maps use an ordinal grid for unique, complete revision 1 inline and crossline pairs. Both axes must have multiple values. Labels are sorted, and bins have equal display width regardless of physical spacing. This is not a georeferenced map. Other inputs use a trace strip. The original 2 million sample-value, 16,000 trace, 16,000 sample and 48 MB limits per survey apply.
+Window maps use an ordinal grid for unique, complete revision 1 inline and crossline pairs. Both axes must have multiple values. Labels are sorted, and bins have equal display width regardless of physical spacing. This is not a georeferenced map. Other inputs use a trace strip. Each selected survey block can contain at most 2 million sample values, 16,000 traces and 16,000 samples per trace.
 
 Pick a bin and choose Inspect section. Switch inline or crossline in Sections. The cards and QC tables use the section gate across the whole survey.
 

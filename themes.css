@@ -213,3 +213,23 @@ html[data-theme=silver]{
 #pickTip{margin-top:8px;line-height:1.45}
 #windowDialog select[id$=Layer]{max-width:145px}
 @media(max-width:950px){#sectionDesk{display:block}#pickDock{width:100%;border:0}#pickDock .pickSettings{display:flex;gap:10px;flex-wrap:wrap}}
+#runBar{display:flex;align-items:center;gap:5px;padding:6px 8px;background:var(--surface);border:1px solid var(--edge);flex-wrap:wrap}
+#runBar #deliveryButton{margin-left:auto;background:var(--active,#225a87);color:var(--on-active,white)}
+#runBar button{background:var(--action);color:var(--ink);border:1px solid var(--edge)}
+#runSummary{margin-left:8px}
+#runBar .attention{box-shadow:inset 0 -2px #e69f32}
+#delivery{width:1080px;max-width:96vw;max-height:94dvh;overflow:auto;padding:18px;font-size:13px}
+#delivery h2{margin:0}
+#delivery .row{flex-wrap:wrap;gap:7px}
+#pairReview{white-space:pre-line;line-height:1.6;margin:12px 0;font-weight:600;overflow-wrap:anywhere}
+#deliveryWarnings{padding:9px 12px;line-height:1.55;border-left:3px solid #d89939;background:var(--field);margin-bottom:18px}
+#performance{overflow:auto;margin:8px 0}
+#performance table{width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+#performance :is(td,th){white-space:nowrap;padding:9px 6px}
+#delivery fieldset,#segBlock{border:1px solid var(--edge);padding:12px;margin:15px 0;min-width:0}
+#delivery legend,#segBlock legend{padding:0 6px;font-weight:600}
+#deliveryError{color:#ec9858}
+#segBlock .pairRange{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#segBlock input[type=checkbox]{width:auto;display:inline}
+#segBlock[hidden],#sampling[hidden],#windowDialog select[hidden]{display:none!important}
+#modal{max-height:94dvh;overflow:auto}

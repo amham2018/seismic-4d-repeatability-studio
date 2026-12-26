@@ -58,3 +58,8 @@ head.setUint16(3964,1002);
 assert.throws(()=>segy(odd),/sampling/);
 head.setUint16(3500,2);
 assert.throws(()=>segy(odd),/rev/);
+const legacy=fixture(5),legacyView=new DataView(legacy);
+legacyView.setUint16(3500,0);legacyView.setInt32(3780,12345);
+const legacyInput=segy(legacy);
+assert.equal(legacyInput.coordinates[0],null);
+assert(legacyInput.headers[0].slice(180,188).every(v=>v===0));

@@ -54,7 +54,7 @@ function showCoverage(){
   const config=windowSettings(),bed=bedPicks||Array(n).fill($("bed").valueAsNumber);
   const labels=config.windows.map((w,i)=>{
     const ranges=bounds(w,bed,n,m,t0,dt,s,0,surfaces);
-    return "W"+(i+1)+"   "+ranges.filter(Boolean).length+" / "+n;
+    return "W"+(i+1)+"   "+ranges.filter((g,j)=>g&&!surveyAudit?.excluded[j]).length+" / "+n;
   });
   $("coverage").textContent="Complete traces    "+labels.join("    ·    ");
 }
@@ -232,6 +232,7 @@ function calculate(restored=null) {
         }
       }
       const v = bounds(win, picks, n, m, t0, dt, s, radius, surfaces);
+      if(surveyAudit)v.forEach((g,j)=>{if(surveyAudit.excluded[j])v[j]=null});
       if (!v.some(Boolean))
         throw Error(
           "W" +

@@ -104,7 +104,7 @@ function setupDesktop(){
     ["Project",["Projects","folder",projects],["Import","import",()=>$("modal").showModal()],["Demo library","demos",openDemoLibrary],["North Sea","demo",()=>runDemo(preset("north"))],["Gas plume","reservoir",()=>runDemo(preset("gas"))],["Synthetic modeling","model",openModel]],
     ["Interpretation",["4D analysis","cube",()=>show("lab")],["Window maps","maps",()=>show("windows")],["Sections","section",()=>openPanel(0)],["Pick horizon","pick",()=>{openPanel(1);showPickDock(true);togglePick(true)}],["Auto track","pick",()=>{openPanel(1);openTracker()}]],
     ["Processing",["Wavelets","fft",()=>show("signatures")],["Set windows","gate",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("windowDialog")},"editWindows"],["1D matching operator","filter",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("operatorDialog")},"editOperator"],["Spectra","fft",()=>show("frequency")]],
-    ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>exportActive()]]
+    ["Quality control",["Deliverables","report",openDelivery],["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>exportActive()]]
   ];
   for(const [title,...items] of groups){
     const group=document.createElement("div");

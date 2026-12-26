@@ -77,7 +77,7 @@ function scanSurvey(a,b,result,shift,dt,r,filtered){
 if(typeof module!=="undefined")module.exports={lagAnalysis,gateSamples,supportCheck,quantile,scanSurvey};
 
 // All trial shifts see the same baseline samples. Positive shift delays M.
-function bulkAlignment(a,b,start,end,radius){
+function bulkAlignment(a,b,start,end,radius,excluded){
   const limit=Math.min(radius,Math.floor((end-start+1)/4));
   const scores=[];
   let best=-Infinity,shift=null;
@@ -86,6 +86,7 @@ function bulkAlignment(a,b,start,end,radius){
     for(let j=start+limit;j<=end-limit;j++){
       const x=a[j],y=b[j-z];
       for(let i=0;i<x.length;i++){
+        if(excluded?.[i])continue;
         aa+=x[i]*x[i];bb+=y[i]*y[i];ab+=x[i]*y[i];
       }
     }

@@ -1,7 +1,7 @@
 // A scan is reused for navigation and display changes. Recompute only when
 // surveys, window, lag range or applied operator change.
 let scanCache=null, labState=null;
-const unitLabels={db:"M/B · dB",gain:"Gain · M to B",relative:"ΔΔt · ms",delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
+const unitLabels={sliceBase:"Baseline amplitude",sliceMon:"Monitor amplitude",sliceDiff:"M − B amplitude",db:"M/B · dB",gain:"Gain · M to B",relative:"ΔΔt · ms",delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
 const shortNum=x=>Number.isFinite(x)?String(+x.toPrecision(4)):"—";
 const spot=i=>grid.volume?"IL "+grid.pairs[i][0]+"   XL "+grid.pairs[i][1]:"Trace "+(i+1);
 const gateName=(w,i)=>"W"+(i+1)+"  ·  "+(w.relative||w.surface?referenceLabel(w)+" ":"")+fmt(w.start)+" – "+fmt(w.end)+" ms";
@@ -56,26 +56,39 @@ function syncLab(){
     reference=scanCache.reference;
   }
   function qc(j){
-    const reason=screening(rows[j],cut);
+    const reason=typeof surveyAudit!=="undefined"&&surveyAudit?.excluded[j]?"input excluded":screening(rows[j],cut);
     if(!reference||reason!=="ok")return reason;
     const other=screening(reference[j],cut);
     return other==="ok"?"ok":"ref "+other;
   }
+  const slice=attr.startsWith("slice"),fraction=slice?+$("sliceDepth").value/100:0;
+  if($("sliceControl"))$("sliceControl").hidden=!slice;
+  const sliceAt=j=>{
+    const g=selected.ranges[j];
+    return g?Math.round(g[0]+fraction*(g[1]-g[0])):null;
+  };
   const values=rows.map((row,j)=>{
+    if(slice){
+      const t=sliceAt(j);
+      if(t===null)return null;
+      if(attr==="sliceBase")return A[t][j];
+      const y=monitorValue(B,t,j,s,post?selected.operator.coefficients:null);
+      return attr==="sliceMon"?y:y-A[t][j];
+    }
     if(attr==="relative")return qc(j)==="ok"?row.delay-reference[j].delay:null;
     if(attr==="delay"&&qc(j)!=="ok")return null;
     return row?.[attr];
   });
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
-  const signed=["db","gain","relative","delay","amp","corr","peak"].includes(attr);
+  const signed=slice||["db","gain","relative","delay","amp","corr","peak"].includes(attr);
   const limits=$("clipMap").value;
   let lo=quantile(sorted,limits==="all"?0:.02)??0,hi=quantile(sorted,limits==="all"?1:.98)??1;
   if(limits==="fixed"){
-    lo=0;hi=({db:12,gain:2,relative:2*radius*dt,delay:radius*dt,amp:100,corr:1,peak:1,residual:peak,nrms:200})[attr];
+    lo=0;hi=slice?peak:({db:12,gain:2,relative:2*radius*dt,delay:radius*dt,amp:100,corr:1,peak:1,residual:peak,nrms:200})[attr];
   }
   if(signed){hi=Math.max(Math.abs(lo),Math.abs(hi))||1;lo=-hi}
   else if(lo===hi){lo=0;hi=hi||1}
-  return {reference,refIndex,qc,result:winResult,i,selected,post,radius,cut,attr,rows,values,sorted,signed,lo,hi,
+  return {slice,sliceAt,fraction,reference,refIndex,qc,result:winResult,i,selected,post,radius,cut,attr,rows,values,sorted,signed,lo,hi,
     coef:post?selected.operator?.coefficients:null};
 }
 function renderLab(r,c){
@@ -87,13 +100,14 @@ function renderLab(r,c){
   }
   const state=labState=syncLab();
   updateTour(state);
+  updateRunBar(state);
   const {attr,selected,i,post,radius,cut,values,rows,signed,lo,hi}=state;
   const sorted=box?values.filter((z,j)=>inBox(j)&&Number.isFinite(z)).sort((a,b)=>a-b):state.sorted;
   const areaN=box?rows.filter((_,j)=>inBox(j)).length:n;
   const {il,xl,lines,volume}=grid;
   const coverage=rows.filter(Boolean).length,ok=rows.filter((row,j)=>state.qc(j)==="ok").length;
   const sample=rows[k];
-  const flag=screening(sample,cut);
+  const flag=surveyAudit?.reasons[k]||screening(sample,cut);
   const picked=selected.ranges[k];
   $("surveyLine").innerHTML="<strong>"+(post?"FIR MATCHED":"BEFORE FIR")+"</strong><span>Bulk shift "+fmt(s*dt)+" ms</span><span>Search ±"+fmt(radius*dt)+" ms</span><span>Coverage "+coverage+" / "+n+"</span><span>"+ok+(state.reference?" delay pairs":" delays")+" accepted</span><span>+Δt = later monitor</span>";
   $("mapName").textContent=(volume?"XL →   IL ↓    ":"Trace →    ")+(state.reference?"Δt W"+(i+1)+" − W"+(state.refIndex+1)+" · ms":unitLabels[attr]);
@@ -106,7 +120,7 @@ function renderLab(r,c){
   legend[0].textContent=shortNum(lo);
   legend[1].style.background="linear-gradient(90deg,"+ramps[+signed].join(",")+")";
   legend[2].textContent=shortNum(hi);
-  const read=index=>spot(index)+"  ·  "+unitLabels[attr]+"  "+shortNum(values[index])+"  ·  Δt QC  "+state.qc(index);
+  const read=index=>spot(index)+(state.slice&&state.sliceAt(index)!=null?" · "+fmt(time(state.sliceAt(index)))+" ms":"")+"  ·  "+unitLabels[attr]+"  "+shortNum(values[index])+"  ·  Δt QC  "+state.qc(index);
   $("mapProbe").textContent=read(k);
   $("changeMap").onpointermove=e=>{
     const el=e.currentTarget,x=Math.floor((e.offsetX-55)*xl.length/(el.clientWidth-78)),y=Math.floor((e.offsetY-12)*il.length/(el.clientHeight-52));
@@ -195,6 +209,7 @@ function drawFence(state){
   src.width=count;src.height=m;
   const pix=src.getContext("2d"),img=pix.createImageData(count,m);
   const samples=(t,i)=>{
+    if(surveyAudit?.excluded[i])return NaN;
     if(mode==="base")return A[t][i];
     if(t-s-rad<0||t-s+rad>=m)return NaN;
     let v=B[t-s][i];
@@ -236,6 +251,15 @@ function drawFence(state){
       else if(path.length){line(ctx,path,"#007878",1.7);path.length=0}
     }
     if(path.length)line(ctx,path,"#007878",1.7);
+  }
+  if(state.slice){
+    let last=null;
+    indices.forEach((i,z)=>{
+      const t=state.sliceAt(i);
+      const next=t==null?null:[X(z),Y(t)];
+      if(last&&next)line(ctx,[last,next],"#ff972b",2);
+      last=next;
+    });
   }
   const cursor=X(indices.indexOf(k));
   for(const [color,size] of [["#001828",3],["#ffcc51",1]])line(ctx,[[cursor,7],[cursor,7+height]],color,size);
@@ -310,31 +334,37 @@ function scienceRecord(){
     tapConvention:"Increasing lag, center at zero. Positive lag delays monitor.",
     metricOrder:titles,pooledWindows:auditRows()};
 }
-function saveRecord(){
+function runRecord(){
   const {i,post,attr,lo,hi,cut,radius,rows,sorted}=labState;
   const region=labState.values.filter((z,j)=>inBox(j)&&Number.isFinite(z)).sort((a,b)=>a-b);
-  const record={version:releaseVersion,model:activeModel,created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
+  const record={version:releaseVersion,model:activeModel,created:new Date().toISOString(),project:projectName,sourceInfo,inputAudit:auditRecord(),seismicOutput:productDescription(labState),slicePercent:labState.slice?labState.fraction*100:null,intervalMs:dt,firstMs:t0,
     samples:m,traces:n,geometry:grid.volume?"ordinal IL/XL":"trace order",...scienceRecord(),displayWindow:i+1,referenceWindow:labState.reference?labState.refIndex+1:null,
     stage:post?"filtered":"before FIR",attribute:attr,mapLimits:[lo,hi],valid:sorted.length,
     xcor:{positive:"monitor later",radiusSamples:radius,minPeak:cut,minimumInterior:8,ambiguityTolerance:.02,
       method:"common support, local means removed, normalized signed maximum, parabolic refinement"},
     delayQC:rows.reduce((acc,row,j)=>{const key=labState.qc(j);acc[key]=(acc[key]||0)+1;return acc},{}),
     regionBounds:box,regionValid:region.length,regionQuantiles:[5,25,50,75,95].map(p=>[p,quantile(region,p/100)]),selectedTrace:k+1,notes:$("notes").value};
-  download("4D-run-W"+(i+1)+".json",JSON.stringify(record,null,2),"application/json");
+  return record;
 }
-function saveLab(){
+function saveRecord(){
+  download("4D-run-W"+(labState.i+1)+".json",JSON.stringify(runRecord(),null,2),"application/json");
+}
+function activeTable(){
   const {i,selected,rows,post,cut,radius}=labState;
-  const out=["Window,Trace,Inline,Crossline,Start_ms,End_ms,Stage,Bulk_shift_ms,Lag_limit_ms,Min_peak,Inside_ROI,Delay_ms,Delay_QC,Peak_r,NRMS_pct,Similarity,RMS_change_pct,Difference_RMS,Reference_window,Reference_delay_ms,Reference_QC,Differential_delay_ms,RMS_ratio_dB,LS_gain_M_to_B"];
+  const out=["Window,Trace,Inline,Crossline,Start_ms,End_ms,Stage,Bulk_shift_ms,Lag_limit_ms,Min_peak,Inside_ROI,Delay_ms,Delay_QC,Peak_r,NRMS_pct,Similarity,RMS_change_pct,Difference_RMS,Reference_window,Reference_delay_ms,Reference_QC,Differential_delay_ms,RMS_ratio_dB,LS_gain_M_to_B,Attribute,Map_value,Slice_ms,Input_QC"];
   rows.forEach((row,j)=>{
     const g=selected.ranges[j],flag=screening(row,cut);
     const ref=labState.reference?.[j],refFlag=screening(ref,cut);
-    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),...(g?g.map(time):["",""]),post?"Matched":"Before FIR",s*dt,radius*dt,cut,box?Number(inBox(j)):"",flag==="ok"?row.delay:null,flag,row?.peak,row?.nrms,row?.corr,row?.amp,row?.residual,labState.reference?labState.refIndex+1:null,refFlag==="ok"?ref.delay:null,labState.reference?refFlag:null,labState.reference?labState.values[j]:null,row?.db,row?.gain]
+    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),...(g?g.map(time):["",""]),post?"Matched":"Before FIR",s*dt,radius*dt,cut,box?Number(inBox(j)):"",flag==="ok"?row.delay:null,flag,row?.peak,row?.nrms,row?.corr,row?.amp,row?.residual,labState.reference?labState.refIndex+1:null,refFlag==="ok"?ref.delay:null,labState.reference?refFlag:null,labState.reference?labState.values[j]:null,row?.db,row?.gain,labState.attr,labState.values[j],labState.slice&&g?time(labState.sliceAt(j)):null,surveyAudit?.reasons[j]]
       .map(z=>typeof z==="number"&&!Number.isFinite(z)?"":z).join(","));
   });
-  download("4D-attributes-W"+(i+1)+".csv",out.join("\r\n"),"text/csv");
+  return out.join("\r\n");
+}
+function saveLab(){
+  download("4D-attributes-W"+(labState.i+1)+".csv",activeTable(),"text/csv");
 }
 function initLab(){
-  for(const id of ["attribute","refWindow","stage","lagRadius","minPeak","labWindow","clipMap","fenceMode"])$(id).onchange=draw;
+  for(const id of ["attribute","sliceDepth","refWindow","stage","lagRadius","minPeak","labWindow","clipMap","fenceMode"])$(id).onchange=draw;
   $("fenceAxis").onchange=()=>{
     axis=$("direction").selectedIndex=$("fenceAxis").selectedIndex;
     draw();
@@ -387,14 +417,14 @@ function areaTools(){
     }else selectTrace(grid.lines[y][x]);
   };
 }
-const labFields=["lagRadius","minPeak","attribute","clipMap","fenceMode","fenceGain"];
+const labFields=["sliceDepth","lagRadius","minPeak","attribute","clipMap","fenceMode","fenceGain"];
 function saveAnalysis(){
   return {reference:$("refWindow").value,op:winResult?.results[0].operator??null,box,window:$("labWindow").selectedIndex,
     stage:$("stage").value,interpretation:saveHorizons(),fields:Object.fromEntries(labFields.map(id=>[id,$(id).value]))};
 }
 function restoreAnalysis(saved){
   if(!saved)return;
-  for(const id of labFields)$(id).value=saved.fields[id];
+  for(const id of labFields)if(saved.fields[id]!=null)$(id).value=saved.fields[id];
   restoreHorizons(saved);
   box=saved.box;
   // A saved operator is restored as coefficients, never silently re-estimated.

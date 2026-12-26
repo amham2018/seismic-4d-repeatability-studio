@@ -27,8 +27,9 @@ let A, B, n, m, dt, t0, peak, k, l, h, s, stats, total;
 const time = (j) => t0 + j * dt,
   clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   fmt = (x) => +x.toFixed(5);
-let activeModel=null;
-function loadPair(a, b, d, t, name, model = null, surfaces = null) {
+let activeModel=null, surveyAudit=null;
+function loadPair(a, b, d, t, name, model = null, surfaces = null, audit = null) {
+  surveyAudit=audit;
   activeModel=model;
   alignment=null;
   $("bulkLimit").value=10;
@@ -66,6 +67,8 @@ function loadPair(a, b, d, t, name, model = null, surfaces = null) {
   $("sigScope").value="all";
   $("sigPhase").value=0;
   $("sigSpan").value=128;
+  $("lagRadius").value="4";$("minPeak").value="0.7";
+  $("sliceDepth").value="50";
   resetLab();
   resetWindows();
   if(surfaces)configureModelWindows(surfaces,model.kind==="gas");
@@ -136,6 +139,9 @@ function update() {
   stats = [];
   let sums = [0, 0, 0, 0];
   for (let i = 0; i < n; i++) {
+    if(surveyAudit?.excluded[i]){
+      raw.push(Array(4).fill(NaN));stats.push(Array(4).fill(NaN));continue;
+    }
     let a = 0,
       b = 0,
       c = 0,
@@ -174,7 +180,7 @@ function readBulkLimit(){
   return limit;
 }
 function align(){
-  alignment=bulkAlignment(A,B,gateStart,gateEnd,readBulkLimit());
+  alignment=bulkAlignment(A,B,gateStart,gateEnd,readBulkLimit(),surveyAudit?.excluded);
   if(!alignment.reason)$("shift").value=alignment.shift;
   update();
 }
@@ -359,7 +365,8 @@ function draw() {
   );
 }
 const display = (v, q) => (Number.isFinite(v) ? v.toFixed(q < 2 ? 2 : 4) : "—");
-function issue(a) {
+function issue(a,i) {
+  if(surveyAudit?.excluded[i])return surveyAudit.reasons[i];
   if (!Number.isFinite(a[2])) return "Missing energy";
   if (a[2] < 0) return "Negative correlation";
   return a[0] > threshold ? "High NRMS" : "";
@@ -410,7 +417,7 @@ function refresh() {
   if (view === "quality") {
     let ids = stats
       .map((_, i) => i)
-      .filter((i) => !$("only").checked || issue(stats[i]));
+      .filter((i) => !$("only").checked || issue(stats[i],i));
     const order = $("sort").selectedIndex;
     if (order !== 1)
       ids.sort((a, b) =>
@@ -440,9 +447,9 @@ function refresh() {
             "</td>" +
             stats[i].map((v, q) => "<td>" + display(v, q) + "</td>").join("") +
             '<td class="' +
-            (issue(stats[i]) ? "warn" : "ok") +
+            (issue(stats[i],i) ? "warn" : "ok") +
             '">' +
-            (issue(stats[i]) || "Clear") +
+            (issue(stats[i],i) || "Clear") +
             "</td></tr>",
         )
         .join("") || '<tr><td colspan="8">No traces meet the filter.</td></tr>';
@@ -570,7 +577,7 @@ function save() {
       time(h),
       s * dt,
       threshold,
-      i ? issue(a) : "",
+      i ? issue(a,i-1) : "",
       ...(i ? raw[i - 1] : before),
       ...a,
     ]
@@ -587,6 +594,7 @@ function jsonReport() {
     bulkLimitSamples:+$("bulkLimit").value,
     alignment,
     analysis: scienceRecord(),
+    inputAudit: auditRecord(),
     registrationConvention:"Positive shift delays monitor. Global gate metrics exclude FIR.",
     wavelet:waveletSettings(),
     created: new Date().toISOString(),
@@ -607,7 +615,7 @@ function jsonReport() {
       ilxl: keys[i],
       before: raw[i],
       values,
-      flag: issue(values),
+      flag: issue(values,i),
     })),
   };
   download("report.json", JSON.stringify(report, null, 2), "application/json");
@@ -642,20 +650,31 @@ function readPair() {
       fail(
         "Reader unavailable. Open the hosted studio or run a local HTTP server.",
       );
-    worker.onmessage = ({ data: { a, b, mode, error } }) => {
+    const reviewedXY=$("acceptXY").checked;
+    worker.onmessage = ({ data: { a, b, mode, audit, error } }) => {
       if (error) return fail(error);
       stop();
+      if((audit.mismatch||audit.unitsMismatch)&&!reviewedXY)
+        return fail("CDP coordinates differ at "+audit.mismatch+" bins and units differ at "+audit.unitsMismatch+". Verify registration before overriding.");
+      if(horizons.some(item=>item.points.size)||$("notes").value||winResult?.results[0]?.operator){
+        if(!confirm("Replace the current interpretation, notes and matching results? Save in Projects to retain them."))return;
+      }
       keys = a.keys;
       sourceInfo = a.format + " / " + b.format + " · " + mode;
       $("printed").textContent = "";
-      loadPair(a.data, b.data, a.d, a.t, files.map((f) => f.name).join(" / "));
+      loadPair(a.data, b.data, a.d, a.t, files.map((f) => f.name).join(" / "),null,null,audit);
       $("source").textContent = mode;
       $("modal").close();
     };
     const e=$("engine").selectedIndex;
     if(e && !/\.csv$/i.test(files[0].name))return fail("Select two velocity CSV files.");
     if(e===2 && !(+$("dx").value>0))return fail("Enter positive trace spacing.");
-    worker.postMessage({ opt:e?{dz:+$("dz").value,hz:+$("hz").value,dx:e===2?+$("dx").value:0}:null, files, d: +$("dt").value, t: +$("t0").value });
+    const range={};
+    for(const key of ["first","last","start","end"]){
+      const input=$("block-"+key);
+      if(input.value!=="")range[key]=input.valueAsNumber;
+    }
+    worker.postMessage({range,reorder:$("reorder").checked, opt:e?{dz:+$("dz").value,hz:+$("hz").value,dx:e===2?+$("dx").value:0}:null, files, d: +$("dt").value, t: +$("t0").value });
   } catch (e) {
     fail("Open the hosted studio or run a local HTTP server to import files.");
   }
@@ -679,6 +698,7 @@ $("palette").onchange = draw;
 window.onresize = draw;
 $("processing").prepend($("controls"));
 setupDesktop();
+setupDelivery();
 initLab();
 initInterpretation();
 initialize();
