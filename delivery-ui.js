@@ -70,7 +70,7 @@ function openDelivery(){
   }
   const block=info?.selection[0];
   $("pairReview").textContent=projectName+"\n"+(info?.mode||inputStatus())+" · "+n+" traces × "+m+" samples · "+fmt(t0)+"–"+fmt(time(m-1))+" ms · "+dt+" ms sampling"+
-    (block?"\nSource traces "+block.first+"–"+block.last+" of "+block.fileTraces+" · samples "+block.start+"–"+block.end+" of "+block.fileSamples:"");
+    (info?.sourceTraces?"\nSurvey scan selection · "+n+" of "+block.fileTraces+" source traces · samples "+block.start+"–"+block.end:block?"\nSource traces "+block.first+"–"+block.last+" of "+block.fileTraces+" · samples "+block.start+"–"+block.end+" of "+block.fileSamples:"");
   $("deliveryWarnings").textContent=warnings.join(" ");
   $("deliveryStage").textContent=product.stage+" · min r "+state.cut+" · ±"+fmt(state.radius*dt)+" ms";
   const table=document.createElement("table");
@@ -127,7 +127,7 @@ function intervalTable(){
   const a=surveyAudit,first=a?.selection[0]?.first??1;
   deliveryScans().forEach((rows,i)=>rows.forEach((r,j)=>{
     const g=winResult.results[i].ranges[j],flag=screening(r,labState.cut);
-    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),first+j,first+(a?.order?.[j]??j+1)-1,
+    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),a?.sourceTraces?.[j]??first+j,a?.sourceTraces?.[j]??(first+(a?.order?.[j]??j+1)-1),
       ...(g?g.map(time):["",""]),labState.post?"Matched":"Before FIR",s*dt,a?.reasons[j],r?.nrms,r?.corr,
       flag==="ok"?r.delay:null,flag,r?.peak,r?.amp,r?.residual,r?.db,r?.gain,...(a?.coordinates?.[j]||["","",""])]
       .map(v=>typeof v==="number"&&!Number.isFinite(v)?"":v).join(","));

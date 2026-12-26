@@ -233,3 +233,33 @@ html[data-theme=silver]{
 #segBlock input[type=checkbox]{width:auto;display:inline}
 #segBlock[hidden],#sampling[hidden],#windowDialog select[hidden]{display:none!important}
 #modal{max-height:94dvh;overflow:auto}
+#scanDesk{width:1280px;max-width:97vw;padding:15px;max-height:96dvh;overflow:auto;font-size:13px;font-variant-numeric:tabular-nums}
+#scanDesk h2{margin:0}
+#scanDesk .row{flex-wrap:wrap;gap:7px}
+#scanDesk :is(input,button,select){font:12px "Segoe UI",Arial,sans-serif;padding:5px 8px;margin:0}
+#scanDesk [hidden]{display:none!important}
+#scanDesk .push{margin-left:auto}
+#scanSource{max-width:60%;overflow-wrap:anywhere}
+#scanSettings{border-block:1px solid var(--edge);padding:9px 0;margin-top:10px}
+#scanSettings label{display:flex;align-items:center;gap:5px}
+#scanSettings input{width:88px}
+#scanProgress{height:10px;flex:1;min-width:70px;accent-color:#32b4c4}
+#scanStatus,#scanActions{padding:8px 0}
+#scanStatus.error{color:#fb994d}
+#scanView{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:3px;background:var(--edge);border:1px solid var(--edge)}
+#scanSide{grid-column:2;grid-row:1/3;padding:12px;background:var(--surface)}
+#scanSide dl{display:grid;grid-template-columns:auto 1fr;margin:10px 0 16px;font-size:12px}
+#scanSide :is(dt,dd){padding:5px 0;border-bottom:1px solid var(--edge);margin:0}
+#scanSide dd{text-align:right;font-weight:600}
+#scanWarning{border-left:3px solid #db9f3e;padding-left:10px;line-height:1.45}
+.scanPane{min-width:0;background:#0d1f33;color:#e4edf5}
+.scanPane .row{padding:5px 9px;background:#192f46}
+#scanFrame{position:relative}
+#scanMap{height:clamp(225px,33vh,455px);touch-action:none;cursor:crosshair}
+#scanRect{position:absolute;pointer-events:none;border:1px solid white;outline:1px solid #061421;background:#ffe56022}
+#scanScale{display:flex;align-items:center;gap:8px;padding:0 16px;font:11px monospace}
+#scanScale div{flex:1;height:7px}
+#scanHover{padding:7px 12px;min-height:25px;font:11px monospace}
+#scanSection{height:clamp(140px,22vh,300px)}
+#scanImport{margin:4px 8px 6px 0}
+@media(max-width:820px){#scanView{display:flex;flex-direction:column}#scanSide{order:3}#scanSide dl{grid-template-columns:auto 1fr auto 1fr;gap:6px}#scanDesk{padding:9px}}

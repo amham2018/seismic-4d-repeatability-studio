@@ -1,10 +1,18 @@
-# Strata 6.0 | 4D workstation audit
+# Strata 6.1 | 4D workstation audit
 
 ## Release decision
 
 Use this build for local, paired post-stack time-domain analysis, controlled synthetic exercises and independent QC of selected seismic blocks. Field acceptance is pending. No client seismic volumes, acquisition reports, coordinate reference definitions, processing histories or independently interpreted reference surfaces were supplied.
 
 The audit covers the path from paired import to attribute and seismic export. It does not certify a processing sequence, field repeatability target or reservoir interpretation.
+
+## Survey screening · 6.1
+
+The survey worker reads fixed-length, big-endian SEG-Y revision 0 or 1 in batches of up to 8 MB per vintage. It reads complete records even for a narrow gate. Attribute arrays, bin indices and exports still scale with trace count. The scan enforces identical file revision, dimensions, time origin, interval and indexed bin order, and rejects conflicting CDP positions or units where available. Independently confirm the geometry, datum, processing history, polarity and amplitude scaling. The map uses ordinal bin spacing. Verify positional pairing manually when header indices are absent.
+
+The scan uses a common sample interval across traces. Use horizon-relative windows after opening a block. Pooled NRMS uses summed energies across live pairs. The selected-area mean weights each valid trace equally. Delay QC suppresses unreliable delays while retaining other valid attributes. An anomaly alone cannot distinguish reservoir change from acquisition or processing differences.
+
+Reproduce the survey checks with `node --test survey-scan.test.js` and `python survey_smoke.py` against the local server on port 8091 with Chromium and Playwright. The simulated 17,000-record long-trace case checks maximum read size beyond the editor's 128 MB record limit. A separately encoded 120 × 200 SEG-Y pair tests 200 dead traces, a localized 4 ms delay, the 224-sample gate, both scan exports and nonconsecutive record identity after opening and exporting 496 traces. These fixtures do not establish throughput or field accuracy at the one-million-trace ceiling.
 
 ## Findings and changes since 5.8
 

@@ -2,6 +2,17 @@
 
 [Open the studio](https://amham2018.github.io/seismic-4d-repeatability-studio/) or serve this repository with `python -m http.server 8091` and visit http://localhost:8091. Processing stays in the browser. The opening example is synthetic.
 
+## Survey scan · v6.1.0
+
+Open **4D analysis → Survey scan** on a synthetic demo, or choose two local amplitude SEG-Y files in **Import pair → Scan all traces**. Set a common one-based inclusive sample gate. The scan reads all traces in bounded batches, ignoring the import trace range. It uses the raw monitor without a shift or matching filter.
+
+- Map NRMS, difference RMS, RMS change, zero-lag similarity, peak correlation or accepted delay. Positive delay means the monitor arrives later. Check the CDP comparison count, excluded pairs and delay acceptance before interpreting a map.
+- Click a bin to inspect an inline or crossline. Switch between baseline, monitor and difference. Dense maps show the largest absolute value in each tile. Zoom in to resolve individual bins.
+- Drag a rectangle or select a line. **Survey CSV** includes every trace. **QC JSON** records sources, parameters, registration checks, rejection counts and a summary of the selected area.
+- Save the current project before choosing **Open in 4D analysis**. This rereads the selected records for horizon interpretation, matching and deliverables. Reopen **Survey scan** to investigate another area. **Release scan** clears the overview.
+
+Scans require matching trace order and sampling. Indexed data need a complete rectangular IL/XL grid. Unindexed data use trace order. The maximum is one million traces per file, with a gate of 2–16,000 samples. Browser resources and disk speed determine practical limits. Detailed editing still requires at most two million samples per vintage. See [audit and field checks](AUDIT.md).
+
 ## 4D deliverables · v6.0.0
 
 [Read the audit and operating procedure](AUDIT.md). Start with **Import pair** for field data. **Deliverables** reviews registration, window coverage, validation and the selected processing stage. Use the **Slice** attributes to compare the same normalized position within an interval. **Download package** exports the chosen seismic product, both attribute tables, run record and interpreted horizons together.

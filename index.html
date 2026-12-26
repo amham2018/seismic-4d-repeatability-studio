@@ -4,12 +4,12 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v6.0.0</title>
-  <link rel="stylesheet" href="studio.css?v=6.0.0" />
-  <link rel="stylesheet" href="desktop.css?v=6.0.0" />
-<link rel="stylesheet" href="lab.css?v=6.0.0" />
-<link rel="stylesheet" href="workspace.css?v=6.0.0">
-<link rel="stylesheet" href="themes.css?v=6.0.0"><header>
+  <title>Strata · 4D Repeatability Studio v6.1.0</title>
+  <link rel="stylesheet" href="studio.css?v=6.1.0" />
+  <link rel="stylesheet" href="desktop.css?v=6.1.0" />
+<link rel="stylesheet" href="lab.css?v=6.1.0" />
+<link rel="stylesheet" href="workspace.css?v=6.1.0">
+<link rel="stylesheet" href="themes.css?v=6.1.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
@@ -17,7 +17,7 @@
 <button id="theme" popovertarget="themes" aria-label="Choose workspace theme">
 <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" fill="none"/><path fill="currentColor" d="M8 1.5a6.5 6.5 0 0 1 0 13z"/></svg>
 <span>Themes</span><svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
-<button class="release" onclick="$('updates').showModal()">v6.0.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v6.1.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="themes" popover="auto" role="group" aria-label="Workspace themes">
@@ -36,7 +36,8 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 6.0</h2>
+    <h2>What’s new in Strata 6.1</h2>
+    <p>Survey scan reads paired SEG-Y files in batches. Map repeatability across the full survey, inspect linked seismic sections and drag a rectangle to open a smaller working volume. Use the same trace order in both files.</p>
     <p>Review paired surveys and window coverage in Deliverables. Import a trace block from larger SEG-Y files, verify header geometry and export monitor or difference seismic over common support. Inspect signed amplitude slices within an interval in 4D analysis.</p>
     <p>Pick horizon opens a baseline section with a horizon list. Draw across traces, guide a segment with baseline XCOR, or erase a range. Right-click ends a segment. Ctrl+Z and Ctrl+Y undo and redo on the selected horizon. Save in Projects to retain all horizons.</p>
     <p>Open Auto track to pick the first coherent seabed event, follow seeded peaks or troughs with cross-correlation, or interpolate bounded gaps. Check the preview before accepting. Use Set windows to assign the picks as a seabed or interval boundary.</p>
@@ -116,7 +117,7 @@
 <div id="lab" hidden>
       <div id="labError" role="alert" hidden></div>
       <div id="labBody">
-        <div id="runBar"><button onclick="$('modal').showModal()">Import pair</button><button id="reviewInput" onclick="openDelivery()">Survey QC</button>
+        <div id="runBar"><button id="surveyLaunch" onclick="launchScan()">Survey scan</button><button onclick="$('modal').showModal()">Import pair</button><button id="reviewInput" onclick="openDelivery()">Survey QC</button>
         <button onclick="show('sections')">Alignment</button><button onclick="$('editWindows').click()">Windows</button>
         <button onclick="$('editOperator').click()">Matching</button>
         <span id="runSummary"></span><button class="primary" id="deliveryButton" onclick="openDelivery()">Deliverables ↗</button></div>
@@ -580,6 +581,51 @@
     </fieldset>
     <div id="deliveryError" role="alert"></div>
   </dialog>
+  <dialog id="scanDesk" aria-labelledby="scanTitle">
+    <div class="row"><h2 id="scanTitle">Survey scan</h2><span id="scanSource"></span>
+      <button class="push" id="scanFiles">Change files</button><button id="scanClear">Release scan</button>
+      <button id="scanClose" aria-label="Close survey scan">×</button></div>
+    <div class="row" id="scanSettings">
+      <label>First sample<input type="number" id="scanStart" min="1" value="1"></label>
+      <label>Last sample<input type="number" id="scanEnd" min="2"></label>
+      <label>Lag ± samples<select id="scanRadius"></select></label>
+      <label>Min. peak r<select id="scanCut"></select></label>
+      <button id="scanGo" class="primary">Run scan</button>
+      <button id="scanStop" disabled>Cancel</button>
+      <progress id="scanProgress" value="0" max="1"></progress>
+    </div>
+    <div id="scanStatus" role="status"></div>
+    <div id="scanBody" hidden>
+      <div id="scanView">
+        <div class="scanPane">
+          <div class="row"><select id="scanAttribute" aria-label="Survey map attribute"></select>
+          <span id="scanAxis"></span><button class="push" id="scanZoom">Zoom to box</button><button id="scanReset">Full extent</button></div>
+          <div id="scanFrame"><canvas id="scanMap" aria-label="Survey attribute map"></canvas><div id="scanRect" hidden></div></div>
+          <div id="scanScale"><span></span><div></div><span></span></div>
+          <div id="scanHover"></div>
+        </div>
+        <div id="scanSide">
+          <div class="row"><b>Survey QC</b><span id="scanShape" class="push"></span></div>
+          <dl id="scanStats"></dl>
+          <div class="row"><b>Selected bin</b><button class="push" id="scanPeak">Largest |value|</button></div>
+          <dl id="scanBin"></dl>
+          <b>Selected area</b><dl id="scanArea"></dl>
+          <div id="scanWarning"></div>
+        </div>
+        <div class="scanPane" id="scanFence">
+          <div class="row"><select id="scanDirection" aria-label="Scan section direction"><option>Inline</option><option>Crossline</option></select>
+          <select id="scanVintage" aria-label="Scan section display"><option>Monitor − baseline</option><option>Baseline</option><option>Monitor</option></select>
+          <span id="scanFenceName"></span><span class="push">Time (ms) ↓</span></div>
+          <canvas id="scanSection" aria-label="On-demand seismic section"></canvas>
+        </div>
+      </div>
+      <div id="scanActions" class="row">
+        <button id="scanCSV">Survey CSV</button><button id="scanJSON">QC JSON</button><button id="scanSelectLine">Select line</button>
+        <span id="scanSelection"></span><button class="push primary" id="scanOpen">Open in 4D analysis</button>
+      </div>
+    </div>
+    <small>Click to inspect · Drag to select a block · Raw monitor, zero shift, no FIR · Dark bins have no valid value. A scan stays available until you replace it or reload.</small>
+  </dialog>
   <dialog id="modal">
     <h2>Import baseline and monitor</h2>
     <p class="dim">
@@ -597,6 +643,8 @@
 <label id="dxrow">Trace spacing (m)<input id="dx" type="number" value="10"></label></section>
 <fieldset id="segBlock" hidden>
  <legend>SEG-Y selection · 1-based and inclusive</legend>
+ <button id="scanImport" onclick="launchScan(true)">Scan all traces</button>
+ <small>Uses the sample range below. Requires identical trace order. Indexed surveys need a complete grid. Up to 1 million traces.</small>
  <div class="pairRange">
  <label>First trace<input id="block-first" type="number" min="1" placeholder="1"></label>
  <label>Last trace<input id="block-last" type="number" min="2" placeholder="All"></label>
@@ -697,14 +745,15 @@
     <button class="primary push" id="generate">Generate pair</button></div>
     <small>Generation replaces this session. Save work in Projects first. CSV rows are samples at 2 ms, columns are traces in IL/XL order.</small>
   </dialog>
-  <script src="deliverables.js?v=6.0.0"></script>
-  <script src="delivery-ui.js?v=6.0.0"></script>
-  <script src="geology.js?v=6.0.0"></script>
-  <script src="catalog.js?v=6.0.0"></script>
-  <script src="modeling.js?v=6.0.0"></script>
-  <script src="windowing.js?v=6.0.0"></script>
-  <script src="window-ui.js?v=6.0.0"></script>
-  <script src="workbench.js?v=6.0.0"></script>
-  <script src="tracking.js?v=6.0.0"></script><script src="tracker-ui.js?v=6.0.0"></script><script src="picker.js?v=6.0.0"></script><script src="interpret.js?v=6.0.0"></script><script src="desktop.js?v=6.0.0"></script><script src="science.js?v=6.0.0"></script><script src="lab.js?v=6.0.0"></script><script src="signature.js?v=6.0.0"></script><script src="studio.js?v=6.0.0"></script>
+  <script src="deliverables.js?v=6.1.0"></script>
+  <script src="scan-ui.js?v=6.1.0"></script>
+  <script src="delivery-ui.js?v=6.1.0"></script>
+  <script src="geology.js?v=6.1.0"></script>
+  <script src="catalog.js?v=6.1.0"></script>
+  <script src="modeling.js?v=6.1.0"></script>
+  <script src="windowing.js?v=6.1.0"></script>
+  <script src="window-ui.js?v=6.1.0"></script>
+  <script src="workbench.js?v=6.1.0"></script>
+  <script src="tracking.js?v=6.1.0"></script><script src="tracker-ui.js?v=6.1.0"></script><script src="picker.js?v=6.1.0"></script><script src="interpret.js?v=6.1.0"></script><script src="desktop.js?v=6.1.0"></script><script src="science.js?v=6.1.0"></script><script src="lab.js?v=6.1.0"></script><script src="signature.js?v=6.1.0"></script><script src="studio.js?v=6.1.0"></script>
 </html>
 

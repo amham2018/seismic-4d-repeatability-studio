@@ -198,7 +198,7 @@ function pair(a,b,reorder=false) {
   }
   return mode;
 }
-function inspectPair(a,b,mode,files){
+function inspectPair(a,b,mode,files,allowEmpty=false){
   const excluded=[],reasons=[],coordinateIssues=[],count=a.data[0].length;
   let compared=0,mismatch=0,maxOffset=0,unitsMismatch=0;
   for(let i=0;i<count;i++){
@@ -216,7 +216,7 @@ function inspectPair(a,b,mode,files){
       .map((reason,k)=>reason?(k?"Monitor ":"Baseline ")+reason:"").filter(Boolean).join(" + ");
     excluded.push(!!reason);reasons.push(reason);
   }
-  check(!excluded.every(Boolean),"No usable pairs. Every trace is dead, dummy or missing energy.");
+  check(allowEmpty||!excluded.every(Boolean),"No usable pairs. Every trace is dead, dummy or missing energy.");
   return {mode,files:files.map(f=>({name:f.name,bytes:f.size})),selection:[a.selection,b.selection],
     formats:[a.format,b.format],compared,mismatch,maxOffset,unitsMismatch,coordinateIssues,excluded,reasons,
     order:b.order||null,coordinates:a.coordinates,headers:a.headers};

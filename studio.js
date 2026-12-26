@@ -72,6 +72,11 @@ function loadPair(a, b, d, t, name, model = null, surfaces = null, audit = null)
   resetLab();
   resetWindows();
   if(surfaces)configureModelWindows(surfaces,model.kind==="gas");
+  if(audit?.scanSettings){
+    const {radius,cut,attribute}=audit.scanSettings;
+    restoreWindows({...windowSettings(),windows:[{relative:false,start:t0,end:time(m-1)}]});
+    $("lagRadius").value=radius;$("minPeak").value=cut;$("attribute").value=attribute;
+  }
   const demoInfo=model&&demoEntry(model);
   if(demoInfo)$("attribute").value=demoInfo.attr;
   projectName = name;
