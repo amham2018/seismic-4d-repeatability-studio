@@ -100,3 +100,74 @@ body #ribbon button svg,body nav button svg{color:#9ac8ea}
 body #ribbon button.ico-qc svg,body #ribbon button.ico-export svg{color:#60dfc4}
 @media(max-width:1080px){#waveRow:has(#sigOperator:not([hidden])){display:block}}
 }
+
+/* 5.1 desktop palette. Keep amplitude displays on consistent dark backgrounds. */
+#bulkInfo{font-variant-numeric:tabular-nums;padding:0 10px 6px;font-size:12px}
+#controls{flex-wrap:wrap}
+#controls #bulkLimit{width:56px}
+@media screen {
+html[data-theme=workstation]{color-scheme:light;--surface:white;--edge:#afc0cd;--ink:#193045;--soft:#496077;--accent:#0961a7}
+[data-theme=workstation] body{background:#d7dfe7;font:12px "Segoe UI",Arial,sans-serif;grid-template-rows:34px 76px minmax(0,1fr) 23px}
+[data-theme=workstation] header{height:34px;background:#084c89;padding:0 9px;box-shadow:none}
+[data-theme=workstation] header :is(.release,.wide,#docTitle){color:#fff}
+[data-theme=workstation] header strong{font-size:17px}
+[data-theme=workstation] header button:hover{background:#27659e;color:white}
+[data-theme=workstation] #ribbon{background:linear-gradient(#fff,#e7edf3);box-shadow:inset 0 -1px #aebdca}
+[data-theme=workstation] #ribbon>div:after{color:#415a71;font-size:11px;letter-spacing:0;text-transform:none}
+[data-theme=workstation] #ribbon button{color:#182e44;font-size:12px;gap:3px}
+[data-theme=workstation] #ribbon svg{width:23px;height:23px}
+[data-theme=workstation] :is(#ribbon,#tree,nav) button svg{color:#1169aa}
+[data-theme=workstation] #ribbon :is(.ico-filter,.ico-pick) svg{color:#ae5b0d}
+[data-theme=workstation] #ribbon :is(.ico-import,.ico-export,.ico-qc) svg{color:#087557}
+[data-theme=workstation] :is(#tree,#ribbon) button:is(:hover,.engaged,.selected){background:#d3eaff;color:#083d68;border-color:#83b5e2}
+[data-theme=workstation] :is(#explorer,#explorer dl){background:#fff;border-color:var(--edge)}
+[data-theme=workstation] .dockHead{background:linear-gradient(#edf3f9,#d7e4ef);color:#1a334a;letter-spacing:0;text-transform:none;font-size:12px;height:25px;border-color:#b4c6d6}
+[data-theme=workstation] :is(#dataIdentity,#tree summary,#tree button,#explorer dd,#explorer dt,.projectStrip,#summary){color:#254157;border-color:#d9e2ec}
+[data-theme=workstation] #tree button{border-color:transparent;font-size:12px;padding-block:4px}
+[data-theme=workstation] #tree button.selected{box-shadow:inset 3px 0 #1267ad}
+[data-theme=workstation] #tree .ico-cube svg{color:#1768ab}
+[data-theme=workstation] #source.tag{background:none;border:none;color:#254157}
+[data-theme=workstation] #statusbar{background:#08569b;color:white;border:0}
+[data-theme=workstation] nav.row{background:#c7d4e1;border-bottom:2px solid #1267ad;gap:1px;margin:0}
+[data-theme=workstation] nav button{background:#e6ecf2;color:#1b354e;padding:7px 10px;font-weight:400;border-radius:0}
+[data-theme=workstation] nav button[aria-pressed=true]{background:white;color:#064f90;box-shadow:inset 0 2px #0865ad;font-weight:600}
+[data-theme=workstation] nav button:hover{background:#d5e8fb;color:#123}
+[data-theme=workstation] :is(.panel,.bar,#processing,#tools,#controls,#audit,.bench,dialog,#sections.expanded){color:#1d3449;background:#f6f8fb;border-color:#aebfce;border-radius:0}
+[data-theme=workstation] :is(#lab,#signatures) .bench{padding:6px 8px;gap:7px}
+[data-theme=workstation] :is(#lab,#signatures) .bench :is(select,button){min-height:24px;padding:3px 5px}
+[data-theme=workstation] :is(.panel,dialog,.bench,#tools,#audit) :is(button,select,input,textarea){border:1px solid #a5b5c5;color:#14344d;background:#fff;border-radius:2px;font-size:12px}
+[data-theme=workstation] :is(.panel,dialog,.bench,#tools,#audit) button{background:linear-gradient(white,#e6ecf3)}
+[data-theme=workstation] :is(.panel,dialog,.bench,#tools,#audit) button:hover{background:#d3e9fd;border-color:#468dcd}
+[data-theme=workstation] :is(dialog,.bench,.panel) button.primary,[data-theme=workstation] #lab .bench button:last-child{background:#0964ae;color:white}
+[data-theme=workstation] :is(.panel,dialog,.bench,#tools,#audit) :is(label,.dim,small,p),[data-theme=workstation] :is(#winShift,#bin,#winMessage,#message,#params p,#auditNote,#sigDegrees){color:#39566c}
+[data-theme=workstation] :is(#error,.feedback,.warn){color:#ab321c}
+[data-theme=workstation] #modal input[type=file]{background:white}
+[data-theme=workstation] :is(#surveyLine,#sigInfo,.vhead,.plots .row,#pairMaps b){background:#254968;color:#f2f8ff}
+[data-theme=workstation] .plots .row small{color:#dce9f3}
+[data-theme=workstation] :is(#quality,#audit,#report,dialog) :is(th,td){color:#18314a;border-color:#c6d3df}
+[data-theme=workstation] :is(#quality,#audit,#report,dialog) th{background:#dae6f1}
+[data-theme=workstation] :is(#quality,#audit,#report,dialog) tr:hover,[data-theme=workstation] #gateTable tr.currentGate{background:#d6ebff}
+[data-theme=workstation] :is(.viewport,#sigViews,#sigLegend,#wave,.responses,#pairMaps,.plots){color:#e5f3ff}
+[data-theme=workstation] #wave .bar{color:#1d3449}
+[data-theme=workstation] #explorer{top:110px}
+[data-theme=workstation] :focus-visible{outline:2px solid #e8970d;outline-offset:-2px}
+@media(max-width:899px){header{gap:3px;padding:0 3px}header button,header .release{padding:4px;font-size:11px}header strong{font-size:15px}header #theme{margin-left:auto}header .release{margin-left:0}#statusbar{overflow:hidden}}
+@media(max-width:440px){header>svg{display:none}[data-theme=workstation] header{padding:0 3px}header .release{font-size:10px}main{padding-inline:3px}#controls .push{display:none}}
+}
+@media screen{
+[data-theme=workstation] #lab .viewport :is(select,button),
+[data-theme=workstation] #sigLegend button{color:#f3f8ff;background:#19334c;border-color:#6989a4;color-scheme:dark}
+[data-theme=workstation] #lab .viewport :is(select,button):hover{background:#1467a3}
+[data-theme=workstation] #sections .plots .row small{color:#e3effa}
+[data-theme=workstation] #lab .bench label,[data-theme=workstation] #signatures .bench label{color:#2a465e}
+[data-theme=workstation] #quality .warn{color:#a43818}
+[data-theme=workstation] #quality .ok{color:#046637}
+[data-theme=workstation] #sigStats tr:hover{background:#23384d}
+[data-theme=workstation] #sigStats td{color:#e5edf5}
+[data-theme=workstation] #sigStats th{color:#caddf1}
+[data-theme=workstation] #auditNote,[data-theme=workstation] #details{color:#25445e}
+[data-theme=workstation] #labError{color:#922d00;background:#fff4d6}
+[data-theme=workstation] #controls button,[data-theme=workstation] #tools button{padding:4px 7px}
+[data-theme=workstation] #report .report{color:#1b3348}
+[data-theme=workstation] #reportGates tr.currentGate{background:#e4f3ff}
+}

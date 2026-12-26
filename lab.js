@@ -1,7 +1,7 @@
 // A scan is reused for navigation and display changes. Recompute only when
 // surveys, window, lag range or applied operator change.
 let scanCache=null, labState=null;
-const unitLabels={relative:"ΔΔt · ms",delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
+const unitLabels={db:"M/B · dB",gain:"Gain · M to B",relative:"ΔΔt · ms",delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
 const shortNum=x=>Number.isFinite(x)?String(+x.toPrecision(4)):"—";
 const spot=i=>grid.volume?"IL "+grid.pairs[i][0]+"   XL "+grid.pairs[i][1]:"Trace "+(i+1);
 const gateName=(w,i)=>"W"+(i+1)+"  ·  "+(w.relative?"Bed ":"")+fmt(w.start)+" – "+fmt(w.end)+" ms";
@@ -67,11 +67,11 @@ function syncLab(){
     return row?.[attr];
   });
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
-  const signed=["relative","delay","amp","corr","peak"].includes(attr);
+  const signed=["db","gain","relative","delay","amp","corr","peak"].includes(attr);
   const limits=$("clipMap").value;
   let lo=quantile(sorted,limits==="all"?0:.02)??0,hi=quantile(sorted,limits==="all"?1:.98)??1;
   if(limits==="fixed"){
-    lo=0;hi=({relative:2*radius*dt,delay:radius*dt,amp:100,corr:1,peak:1,residual:peak,nrms:200})[attr];
+    lo=0;hi=({db:12,gain:2,relative:2*radius*dt,delay:radius*dt,amp:100,corr:1,peak:1,residual:peak,nrms:200})[attr];
   }
   if(signed){hi=Math.max(Math.abs(lo),Math.abs(hi))||1;lo=-hi}
   else if(lo===hi){lo=0;hi=hi||1}
@@ -281,7 +281,15 @@ function auditRows(){
   return results.map((row,i)=>{
     const role=!row.operator?{label:"Unfiltered"}:i===+config.train?{label:"Training"}:
       supportCheck(results[+config.train].ranges,row.ranges,(row.operator.coefficients.length-1)/2);
-    return {window:i+1,role,complete:row.rows.filter(Boolean).length,before:row.pooled[0],matched:row.operator?row.pooled[1]:null};
+    const delta=[];
+    for(const pair of row.rows){
+      if(!row.operator||!pair)continue;
+      const d=pair[1][0]-pair[0][0];
+      if(Number.isFinite(d))delta.push(d);
+    }
+    delta.sort((a,b)=>a-b);
+    return {window:i+1,role,complete:row.rows.filter(Boolean).length,before:row.pooled[0],matched:row.operator?row.pooled[1]:null,
+      comparisonTraces:delta.length,improved:delta.filter(d=>d<0).length,medianChangePP:quantile(delta,.5)};
   });
 }
 function renderAudit(active){
@@ -289,8 +297,8 @@ function renderAudit(active){
   const op=results[0].operator;
   $("filterLabel").textContent=op?"W"+(+config.train+1)+"  ·  "+config.phase+"  ·  "+op.coefficients.length+" taps  ·  "+config.damping+"% damping":"No FIR applied";
   const rows=auditRows();
-  $("gateTable").innerHTML="<table><thead><tr><th>Window</th><th>Support</th><th>Traces</th><th>NRMS before %</th><th>After %</th><th>Δ pp</th><th>r before</th><th>r after</th></tr></thead><tbody>"+
-    rows.map(({window,role,complete,before,matched},i)=>"<tr class='"+(i===active?"currentGate":"")+"'><td>"+gateName(config.windows[i],i)+"</td><td>"+role.label+(role.overlap?" ("+role.overlap+")":"")+"</td><td>"+complete+"</td><td>"+shortNum(before[0])+"</td><td>"+shortNum(matched?.[0])+"</td><td>"+shortNum(matched?matched[0]-before[0]:null)+"</td><td>"+shortNum(before[2])+"</td><td>"+shortNum(matched?.[2])+"</td></tr>").join("")+"</tbody></table>";
+  $("gateTable").innerHTML="<table><thead><tr><th>Window</th><th>Support</th><th>Traces</th><th>NRMS before %</th><th>After %</th><th>Δ pp</th><th>r before</th><th>r after</th><th title='Traces with lower NRMS divided by complete finite pairs'>Improved / valid</th><th>Median Δ pp</th></tr></thead><tbody>"+
+    rows.map(({window,role,complete,before,matched,comparisonTraces,improved,medianChangePP},i)=>"<tr class='"+(i===active?"currentGate":"")+"'><td>"+gateName(config.windows[i],i)+"</td><td>"+role.label+(role.overlap?" ("+role.overlap+")":"")+"</td><td>"+complete+"</td><td>"+shortNum(before[0])+"</td><td>"+shortNum(matched?.[0])+"</td><td>"+shortNum(matched?matched[0]-before[0]:null)+"</td><td>"+shortNum(before[2])+"</td><td>"+shortNum(matched?.[2])+"</td><td>"+(comparisonTraces?improved+" / "+comparisonTraces:"—")+"</td><td>"+shortNum(medianChangePP)+"</td></tr>").join("")+"</tbody></table>";
   $("auditNote").textContent=!op?"Select a stable calculation window in 1D matching. Use a separate target to assess generalization.":
     rows.some(x=>x.role.overlap)?"Shared monitor samples can bias validation. Leave at least "+fmt((op.coefficients.length-1)*dt)+" ms of unused samples between windows.":"Assess changes on a disjoint interval. Lower training NRMS alone cannot demonstrate successful equalization.";
 }
@@ -303,22 +311,23 @@ function scienceRecord(){
 }
 function saveRecord(){
   const {i,post,attr,lo,hi,cut,radius,rows,sorted}=labState;
-  const record={version:"5.0.1",created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
+  const region=labState.values.filter((z,j)=>inBox(j)&&Number.isFinite(z)).sort((a,b)=>a-b);
+  const record={version:releaseVersion,created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
     samples:m,traces:n,geometry:grid.volume?"ordinal IL/XL":"trace order",...scienceRecord(),displayWindow:i+1,referenceWindow:labState.reference?labState.refIndex+1:null,
     stage:post?"filtered":"before FIR",attribute:attr,mapLimits:[lo,hi],valid:sorted.length,
     xcor:{positive:"monitor later",radiusSamples:radius,minPeak:cut,minimumInterior:8,ambiguityTolerance:.02,
       method:"common support, local means removed, normalized signed maximum, parabolic refinement"},
     delayQC:rows.reduce((acc,row,j)=>{const key=labState.qc(j);acc[key]=(acc[key]||0)+1;return acc},{}),
-    regionBounds:box,regionQuantiles:[5,25,50,75,95].map(p=>[p,quantile(labState.values.filter((z,j)=>inBox(j)&&Number.isFinite(z)).sort((a,b)=>a-b),p/100)]),selectedTrace:k+1,notes:$("notes").value};
+    regionBounds:box,regionValid:region.length,regionQuantiles:[5,25,50,75,95].map(p=>[p,quantile(region,p/100)]),selectedTrace:k+1,notes:$("notes").value};
   download("4D-run-W"+(i+1)+".json",JSON.stringify(record,null,2),"application/json");
 }
 function saveLab(){
   const {i,selected,rows,post,cut,radius}=labState;
-  const out=["Window,Trace,Inline,Crossline,Start_ms,End_ms,Stage,Bulk_shift_ms,Lag_limit_ms,Min_peak,Inside_ROI,Delay_ms,Delay_QC,Peak_r,NRMS_pct,Similarity,RMS_change_pct,Difference_RMS,Reference_window,Reference_delay_ms,Reference_QC,Differential_delay_ms"];
+  const out=["Window,Trace,Inline,Crossline,Start_ms,End_ms,Stage,Bulk_shift_ms,Lag_limit_ms,Min_peak,Inside_ROI,Delay_ms,Delay_QC,Peak_r,NRMS_pct,Similarity,RMS_change_pct,Difference_RMS,Reference_window,Reference_delay_ms,Reference_QC,Differential_delay_ms,RMS_ratio_dB,LS_gain_M_to_B"];
   rows.forEach((row,j)=>{
     const g=selected.ranges[j],flag=screening(row,cut);
     const ref=labState.reference?.[j],refFlag=screening(ref,cut);
-    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),...(g?g.map(time):["",""]),post?"Matched":"Before FIR",s*dt,radius*dt,cut,box?Number(inBox(j)):"",flag==="ok"?row.delay:null,flag,row?.peak,row?.nrms,row?.corr,row?.amp,row?.residual,labState.reference?labState.refIndex+1:null,refFlag==="ok"?ref.delay:null,labState.reference?refFlag:null,labState.reference?labState.values[j]:null]
+    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),...(g?g.map(time):["",""]),post?"Matched":"Before FIR",s*dt,radius*dt,cut,box?Number(inBox(j)):"",flag==="ok"?row.delay:null,flag,row?.peak,row?.nrms,row?.corr,row?.amp,row?.residual,labState.reference?labState.refIndex+1:null,refFlag==="ok"?ref.delay:null,labState.reference?refFlag:null,labState.reference?labState.values[j]:null,row?.db,row?.gain]
       .map(z=>typeof z==="number"&&!Number.isFinite(z)?"":z).join(","));
   });
   download("4D-attributes-W"+(i+1)+".csv",out.join("\r\n"),"text/csv");

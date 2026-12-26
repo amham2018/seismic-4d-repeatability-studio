@@ -353,6 +353,7 @@ const fields = [
   "start",
   "end",
   "shift",
+  "bulkLimit",
   "trace",
   "direction",
   "gain",
@@ -419,7 +420,7 @@ async function listLocal() {
         sourceInfo = p.sourceInfo;
         loadPair(p.A, p.B, p.dt, p.t0, p.name);
         $("source").textContent = p.source;
-        for (const field of fields) $(field).value = p.values[field];
+        for (const field of fields) $(field).value = p.values[field] ?? $(field).defaultValue;
         threshold = +$("limit").value;
         axis = $("direction").selectedIndex;
         $("printed").textContent = $("notes").value;
@@ -464,7 +465,7 @@ async function saveLocal() {
   $("storeProject").disabled = true;
   try {
     await localData("add", {
-      title,
+      title,version:releaseVersion,
       A,
       B,
       keys,

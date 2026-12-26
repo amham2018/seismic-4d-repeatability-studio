@@ -50,3 +50,11 @@ synth([model2,model()],{dz:5,hz:30,dx:10});
 assert(model2.data[100][1]>0 && model2.data[100][1]<.2);
 assert.throws(()=>synth([model(),model()],{dz:5,hz:200,dx:0}));
 console.log("Synthetic tests passed");
+// A valid integer header interval must survive ms conversion (1001 µs).
+const odd=fixture(5),head=new DataView(odd);
+for(const p of [3216,3716,3964])head.setUint16(p,1001);
+assert.equal(segy(odd).d,1.001);
+head.setUint16(3964,1002);
+assert.throws(()=>segy(odd),/sampling/);
+head.setUint16(3500,2);
+assert.throws(()=>segy(odd),/rev/);

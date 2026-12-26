@@ -4,7 +4,17 @@
 
 Import two co-registered numeric CSV matrices with identical dimensions. Rows run from earliest to latest time and columns are traces in matching order. Omit headers, coordinates and blank cells. Enter the shared sample interval and first time in milliseconds. For SEG-Y use two fixed-length, big-endian revision 0 or 1 sections (formats 1, 2, 3, 5, 8). Sampling comes from the binary header and time origin from trace delay. Rev 1 inline and crossline headers are checked in order when present. Verify registration independently. No coordinate transformation, resampling or trace weighting is applied. Maximum 48 MB and 2 million amplitudes per section.
 
-Pick a trace on any section. Display gain and palette only affect rendering. The difference is shifted monitor minus baseline. Positive shifts delay the monitor. Manual shifts trim the gate to valid overlap. Auto-align searches integer shifts up to ±10 samples or a quarter of the gate, whichever is smaller. It maximizes signed normalized correlation on a common interior window. After shifting, use Full range with shift zero to restore the original extent.
+Pick a trace on any section. Display gain and palette only affect rendering. The difference is shifted monitor minus baseline. Positive shifts delay the monitor. The gate controls retain the requested range. Only overlapping samples enter the comparison. Auto-align maximizes signed normalized correlation over a common interior using integer shifts up to the selected limit (1–50 samples, default 10) or a quarter of the gate, whichever is smaller. A missing, tied, nonpositive or boundary peak leaves the shift unchanged. Check the reported search range, sampled peak and overlap before interpreting the result. A shift change invalidates any previously fitted filter. Refit on a stable calibration interval.
+
+## 5.1.0 · Workstation update
+
+The title bar switches between Workstation and Dark. The preference stays in this browser. Existing IndexedDB projects remain in the same database. The original global gate may already have been trimmed in older saves. The requested and effective gates are recorded separately in new JSON reports.
+
+The 4D attribute selector adds two amplitude diagnostics for the active stage. RMS ratio in dB equals 20 log10(RMS(M) / RMS(B)) and requires energy in both signals. Signed gain equals Σ(B M) / Σ(M²), the zero-intercept least-squares coefficient for scaling M to B. It requires nonzero monitor energy. Neither diagnostic changes the monitor. The corresponding CSV columns follow the existing fields.
+
+Window validation reports the count of traces with lower NRMS and the median change in percentage points among finite before/after pairs. Check these alongside the pooled values to identify cases where a few high-energy traces dominate. The calculation window is training data. Use disjoint filter support and independent field checks for validation.
+
+The ribbon exports the active map, wavelet or spectral data where applicable. Sections, Trace QC and Report export global QC. Versioned reports, assets and the SEG-Y worker now use the same release. SEG-Y trace intervals are checked in integer microseconds to avoid false mismatches after conversion to milliseconds.
 
 ## QC definitions
 
@@ -23,7 +33,7 @@ Trace QC screens for undefined correlation, negative correlation and NRMS above 
 
 ## Checks
 
-Run `node reader.test.js`. With the HTTP server running, Python Playwright installed and Chromium at /usr/bin/chromium, run `python smoke.py`. Fixtures are synthetic. Verify against reference field data before operational use.
+Run `node --test *.test.js`. With the HTTP server running, Python Playwright installed and Chromium at /usr/bin/chromium, run `python smoke.py`. Fixtures are synthetic. Verify against reference field data before operational use.
 
 ## Version 3 workspace
 

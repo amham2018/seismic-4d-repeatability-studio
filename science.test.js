@@ -48,3 +48,22 @@ controls.labWindow.value="0";
 vm.runInNewContext('status=syncLab()',fake);
 assert(Math.abs(fake.status.values[0]+4)<.01);
 console.log("Reference subtraction and interval swap passed");
+
+const {bulkAlignment}=require("./science");
+{
+ const a=series(0).map(x=>[x]), b=series(3).map(x=>[-2*x]);
+ const c=b.map(([x])=>[-x]);
+ assert.equal(bulkAlignment(a,c,0,111,8).shift,-3);
+ assert.equal(bulkAlignment(a,c,0,111,3).reason,"Peak at search limit");
+ assert.equal(bulkAlignment(a,c,0,2,4).reason,"Gate too short");
+ const zero=a.map(()=>[0]);
+ assert.equal(bulkAlignment(a,zero,0,111,3).reason,"No common energy");
+ assert.equal(bulkAlignment(a.map(()=>[1]),a.map(()=>[2]),0,111,3).reason,"Tied peaks");
+ const result={ranges:[[0,111]],rows:[[[0,0,1,2]]]};
+ const map=monitor=>scanSurvey(a,monitor,result,0,2,4,false)[0];
+ const x2=map(a.map(([v])=>[-2*v]));
+ assert.equal(x2.gain,-.5);
+ assert(Math.abs(x2.db-6.02059991328)<1e-8);
+ assert.equal(map(zero).db,null);
+ assert.equal(map(zero).gain,null);
+}

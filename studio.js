@@ -1,3 +1,5 @@
+const releaseVersion=document.querySelector(".release").textContent.match(/v([0-9.]+)/)[1];
+let gateStart,gateEnd,alignment=null;
 const $ = (id) => document.getElementById(id),
   colors = ["#51dfbf", "#ffb56a", "#b19aff", "#67baff"],
   titles = ["NRMS (%)", "Predictability (%)", "Correlation", "RMS ratio (M/B)"],
@@ -29,6 +31,8 @@ function demo() {
   synthetic();
 }
 function loadPair(a, b, d, t, name, demo = false) {
+  alignment=null;
+  $("bulkLimit").value=10;
   zoomed = false;
   $("notes").value = "";
   $("printed").textContent = "";
@@ -96,13 +100,22 @@ function update() {
   $("trace").value = k + 1;
   l = clamp(Math.round(($("start").value - t0) / dt), 0, m - 2);
   h = clamp(Math.round(($("end").value - t0) / dt), l + 1, m - 1);
+  if(gateStart!==l||gateEnd!==h)alignment=null;
+  gateStart=l;gateEnd=h;
   s = clamp(Math.round($("shift").value * 1), l - m + 2, h - 1);
   l = Math.max(l, s);
   h = Math.min(h, m - 1 + s);
   $("shift").value = s;
-  if (winResult && winResult.shift !== s) invalidate();
-  $("start").value = time(l);
-  $("end").value = time(h);
+  if (winResult && winResult.shift !== s) {
+    invalidate("Shift changed. Reopen 4D analysis to calculate raw maps. Refit the operator before using matched results.");
+    if(view==="windows")calculate();
+  }
+  $("start").value = time(gateStart);
+  $("end").value = time(gateEnd);
+  const range="Overlap "+fmt(time(l))+" – "+fmt(time(h))+" ms · "+(h-l+1)+" samples";
+  $("bulkInfo").textContent=range+(alignment?
+    "   |   Search ±"+alignment.limit+" samples · peak r "+shortNum(alignment.peak)+
+    (alignment.reason?" · "+alignment.reason+" — shift unchanged":" · applied "+fmt(s*dt)+" ms"):"");
   $("offset").textContent = (s > 0 ? "+" : "") + fmt(s * dt) + " ms shift";
   raw = [];
   let original = [0, 0, 0, 0];
@@ -141,31 +154,14 @@ function update() {
   page = 0;
   draw();
 }
-function align() {
-  let limit = Math.min(10, Math.floor((h - l + 1) / 4)),
-    best = -Infinity,
-    shift = 0;
-  for (let z = -limit; z <= limit; z++) {
-    let a = 0,
-      b = 0,
-      c = 0;
-    for (let j = l + limit; j <= h - limit; j++)
-      for (let i = 0; i < n; i++) {
-        let x = A[j][i],
-          y = B[j - z][i];
-        a += x * x;
-        b += y * y;
-        c += x * y;
-      }
-    let r = c / Math.sqrt(a * b);
-    if (r > best || (r === best && Math.abs(z) < Math.abs(shift))) {
-      best = r;
-      shift = z;
-    }
-  }
-  $("shift").value = shift;
-  if (shift < 0) $("end").value = time(Math.min(h, m - 1 + shift));
-  if (shift > 0) $("start").value = time(Math.max(l, shift));
+function readBulkLimit(){
+  const limit=clamp(Math.round(+$("bulkLimit").value||10),1,50);
+  $("bulkLimit").value=limit;
+  return limit;
+}
+function align(){
+  alignment=bulkAlignment(A,B,gateStart,gateEnd,readBulkLimit());
+  if(!alignment.reason)$("shift").value=alignment.shift;
   update();
 }
 function context(el) {
@@ -376,6 +372,8 @@ document
   .querySelectorAll("nav button")
   .forEach((b) => (b.onclick = () => show(b.dataset.view)));
 function resetQC() {
+  alignment=null;
+  $("bulkLimit").value=10;
   zoomed = false;
   $("shift").value = 0;
   full();
@@ -446,6 +444,7 @@ function refresh() {
       $("reportGates").append(heading,$("gateTable").firstElementChild.cloneNode(true),note);
     }
     $("details").textContent =
+      "Strata v"+releaseVersion+" · "+$("bulkInfo").textContent+"\n"+
       $("name").textContent +
       "\n" +
       sourceInfo +
@@ -568,8 +567,12 @@ function save() {
 }
 function jsonReport() {
   const report = {
-    version: "5.0.0",
+    version: releaseVersion,
+    requestedGateMs:[time(gateStart),time(gateEnd)],
+    bulkLimitSamples:+$("bulkLimit").value,
+    alignment,
     analysis: scienceRecord(),
+    registrationConvention:"Positive shift delays monitor. Global gate metrics exclude FIR.",
     wavelet:waveletSettings(),
     created: new Date().toISOString(),
     survey: $("name").textContent,
@@ -577,6 +580,7 @@ function jsonReport() {
     intervalMs: dt,
     firstMs: t0,
     gateMs: [time(l), time(h)],
+    gateSamples:h-l+1,
     shiftSamples: s,
     threshold,
     notes: $("notes").value,
@@ -618,7 +622,7 @@ function readPair() {
   $("analyze").disabled = true;
   $("analyze").textContent = "Reading…";
   try {
-    worker = new Worker("reader.js?v=3.3.0");
+    worker = new Worker("reader.js?v="+releaseVersion);
     worker.onerror = () =>
       fail(
         "Reader unavailable. Open the hosted studio or run a local HTTP server.",
@@ -650,11 +654,15 @@ plots.forEach(
       update();
     }),
 );
-for (let id of ["trace", "shift", "start", "end"]) $(id).onchange = update;
+for (let id of ["trace","shift","start","end","bulkLimit"]) $(id).onchange = () => {
+  if(id==="shift"||id==="bulkLimit")alignment=null;
+  readBulkLimit();
+  update();
+};
 $("gain").oninput = draw;
 $("palette").onchange = draw;
 window.onresize = draw;
-$("processing").append($("controls"));
+$("processing").prepend($("controls"));
 setupDesktop();
 initLab();
 initInterpretation();

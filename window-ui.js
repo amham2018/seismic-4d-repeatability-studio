@@ -398,6 +398,10 @@ function previewFilter() {
   if (winResult) renderPreview();
 }
 function renderPreview() {
+  if(winResult.config.train==="off"){
+    editing.querySelector(".feedback").textContent="Matching is off.";
+    return;
+  }
   const i = +$("train").value,
     op = winResult.results[i].operator;
   if (!op) {

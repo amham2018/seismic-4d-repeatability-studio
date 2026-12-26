@@ -33,13 +33,31 @@ function openPanel(q){
   layoutSections();
 }
 function setupDesktop(){
+  const theme=$("theme");
+  function paint(mode){
+    document.documentElement.dataset.theme=mode;
+    theme.textContent=mode==="dark"?"Workstation":"Dark";
+    theme.title="Switch to "+theme.textContent+" theme";
+  }
+  let initial="workstation";
+  try{if(localStorage.getItem("strata.theme")==="dark")initial="dark"}catch{}
+  paint(initial);
+  theme.onclick=()=>{
+    paint(document.documentElement.dataset.theme==="dark"?"workstation":"dark");
+    try{localStorage.setItem("strata.theme",document.documentElement.dataset.theme)}catch{}
+    draw();
+  };
   $("dock").innerHTML=symbolFor("dock");
   $("dock").onclick=()=>{
     const shut=document.body.classList.toggle("closed");
     $("dock").setAttribute("aria-expanded",String(!shut));
     draw();
   };
-  if(innerWidth<900) {
+  const compact=matchMedia("(max-width:899px)");
+  compact.addEventListener("change",event=>{
+    if(event.matches&&!document.body.classList.contains("closed"))$("dock").click();
+  });
+  if(compact.matches) {
     document.body.classList.add("closed");
     $("dock").setAttribute("aria-expanded","false");
   }
@@ -50,7 +68,7 @@ function setupDesktop(){
     ["Project",["Projects","folder",projects],["Import","import",()=>$("modal").showModal()],["Reset demo","demo",demo]],
     ["Interpretation",["4D analysis","cube",()=>show("lab")],["Window maps","maps",()=>show("windows")],["Sections","section",()=>openPanel(0)],["Pick horizon","pick",()=>{openPanel(0);togglePick(true)}]],
     ["Processing",["Wavelets","fft",()=>show("signatures")],["Set windows","gate",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("windowDialog")},"editWindows"],["1D matching operator","filter",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("operatorDialog")},"editOperator"],["Spectra","fft",()=>show("frequency")]],
-    ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>view==="signatures"&&!$("sigExport").disabled?exportSignatures():view==="lab"&&winResult?saveLab():save()]]
+    ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>exportActive()]]
   ];
   for(const [title,...items] of groups){
     const group=document.createElement("div");
@@ -87,7 +105,18 @@ function properties(id,rows){
   }
   $(id).replaceChildren(...children);
 }
+function exportActive(){
+  if(view==="windows")return exportWindows();
+  if(view==="frequency")return $("freqSave").click();
+  if(view==="signatures")return exportSignatures();
+  if(view==="lab")return saveLab();
+  save();
+}
 function updateDesktop(flagged){
+  const action=$("ribbon").querySelector(".ico-export");
+  action.disabled=(["windows","lab"].includes(view)&&!winResult)||
+    (view==="signatures"&&$("sigExport").disabled)||(view==="frequency"&&$("freqSave").disabled);
+  action.title="Export "+({windows:"all window maps",frequency:"trace spectrum",signatures:"wavelets",lab:"4D attributes"}[view]||"global trace QC")+" as CSV";
   $("docTitle").textContent=projectName;
   $("dataIdentity").textContent=sourceInfo;
   $("ribbon").querySelectorAll("button").forEach(b=>b.classList.toggle("engaged",b.title===document.querySelector("nav button[aria-pressed=true]")?.textContent.trim()));
@@ -95,7 +124,7 @@ function updateDesktop(flagged){
   $("runStatus").textContent=grid.volume?"3D survey pair":"2D section pair";
   $("readTime").textContent=fmt(time(l))+" – "+fmt(time(h))+" ms    |    Shift "+fmt(s*dt)+" ms    |    "+flagged+" flagged";
   properties("props",[["Traces",n.toLocaleString()],["Samples",m.toLocaleString()],["Interval",dt+" ms"],["Start",fmt(t0)+" ms"],["End",fmt(time(m-1))+" ms"]]);
-  properties("live",[[grid.volume?"IL / XL":"Trace",grid.volume?keys[k]:k+1],["Global NRMS",Number.isFinite(stats[k][0])?stats[k][0].toFixed(2)+"%":"—"],["Global r",Number.isFinite(stats[k][2])?stats[k][2].toFixed(3):"—"]]);
+  properties("live",[[grid.volume?"IL / XL":"Trace",grid.volume?keys[k]:k+1],["Trace NRMS",Number.isFinite(stats[k][0])?stats[k][0].toFixed(2)+"%":"—"],["Trace r",Number.isFinite(stats[k][2])?stats[k][2].toFixed(3):"—"]]);
   if(view==="signatures")$("readTime").textContent="Statistical estimate · Assumed phase "+$("sigPhase").value+"°";
   if(view==="lab"&&winResult&&labState){
     const z=labState.rows[k];

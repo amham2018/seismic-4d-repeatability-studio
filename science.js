@@ -64,9 +64,40 @@ function scanSurvey(a,b,result,shift,dt,r,filtered){
     const {x,y}=gateSamples(a,b,i,g,shift,taps);
     const {delay,peak,flag}=lagAnalysis(x,y,r,dt);
     const [nrms,,corr,ratio]=result.rows[i][taps?1:0];
-    let power=0;
-    for(let j=0;j<x.length;j++)power+=(y[j]-x[j])**2;
-    return {delay,peak,flag,nrms,corr,amp:100*(ratio-1),residual:Math.sqrt(power/x.length)};
+    let power=0,xx=0,yy=0,xy=0;
+    for(let j=0;j<x.length;j++){
+      power+=(y[j]-x[j])**2;
+      xx+=x[j]*x[j];yy+=y[j]*y[j];xy+=x[j]*y[j];
+    }
+    const gain=yy?xy/yy:null;
+    const db=xx&&yy?10*(Math.log10(yy)-Math.log10(xx)):null;
+    return {delay,peak,flag,nrms,corr,gain,db,amp:100*(ratio-1),residual:Math.sqrt(power/x.length)};
   });
 }
 if(typeof module!=="undefined")module.exports={lagAnalysis,gateSamples,supportCheck,quantile,scanSurvey};
+
+// All trial shifts see the same baseline samples. Positive shift delays M.
+function bulkAlignment(a,b,start,end,radius){
+  const limit=Math.min(radius,Math.floor((end-start+1)/4));
+  const scores=[];
+  let best=-Infinity,shift=null;
+  for(let z=-limit;z<=limit;z++){
+    let aa=0,bb=0,ab=0;
+    for(let j=start+limit;j<=end-limit;j++){
+      const x=a[j],y=b[j-z];
+      for(let i=0;i<x.length;i++){
+        aa+=x[i]*x[i];bb+=y[i]*y[i];ab+=x[i]*y[i];
+      }
+    }
+    const r=aa&&bb?Math.max(-1,Math.min(1,ab/Math.sqrt(aa)/Math.sqrt(bb))):null;
+    scores.push(r);
+    if(r!==null&&(r>best||(r===best&&Math.abs(z)<Math.abs(shift)))){
+      shift=z;best=r;
+    }
+  }
+  const boundary=limit>0&&Math.abs(shift)===limit;
+  const tied=scores.filter(v=>v!==null&&Math.abs(v-best)<1e-12).length>1;
+  const reason=shift===null?'No common energy':!limit?'Gate too short':best<=0?'No positive peak':tied?'Tied peaks':boundary?'Peak at search limit':'';
+  return {limit,shift,peak:shift===null?null:best,scores,reason,interior:[start+limit,end-limit]};
+}
+if(typeof module!=="undefined")module.exports.bulkAlignment=bulkAlignment;

@@ -92,12 +92,13 @@ function segy(buf) {
     rev = u(3500),
     ext = rev ? i(3504) : 0;
   check(
-    bytes && rev <= 256 && ext >= 0,
+    bytes && (rev === 0 || rev === 256) && ext >= 0,
     "Expected big-endian SEG-Y rev 0/1, format 1, 2, 3, 5 or 8 with known header count.",
   );
   const first = 3600 + ext * 3200,
     m = u(3220),
-    d = u(3216) / 1000,
+    intervalUs = u(3216),
+    d = intervalUs / 1000,
     stride = 240 + bytes * m,
     n = (buf.byteLength - first) / stride;
   check(
@@ -123,7 +124,7 @@ function segy(buf) {
     const p = first + a * stride;
     check(
       (u(p + 114) || m) === m &&
-        (u(p + 116) || d * 1000) === d * 1000 &&
+        (u(p + 116) || intervalUs) === intervalUs &&
         i(p + 108) === t,
       "Inconsistent sampling or delay at trace " + (a + 1),
     );
@@ -153,7 +154,7 @@ function pair(a, b) {
     "Dimensions, interval and first sample must match.",
   );
   check(
-    a.keys.every((x, i) => x === b.keys[i]),
+    a.keys.length === b.keys.length && a.keys.every((x, i) => x === b.keys[i]),
     "Inline/crossline headers differ. Reorder and co-register the surveys before importing.",
   );
   return a.keys.length &&

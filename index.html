@@ -4,16 +4,17 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v5.0.1</title>
-  <link rel="stylesheet" href="studio.css?v=5.0.1" />
-  <link rel="stylesheet" href="desktop.css?v=5.0.1" />
-<link rel="stylesheet" href="lab.css?v=5.0.1" />
-<link rel="stylesheet" href="workspace.css?v=5.0.1"><header>
+  <title>Strata · 4D Repeatability Studio v5.1.0</title>
+  <link rel="stylesheet" href="studio.css?v=5.1.0" />
+  <link rel="stylesheet" href="desktop.css?v=5.1.0" />
+<link rel="stylesheet" href="lab.css?v=5.1.0" />
+<link rel="stylesheet" href="workspace.css?v=5.1.0"><header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v5.0.1 · What’s new</button>
+<button id="theme" title="Switch workspace theme" aria-label="Switch workspace theme">Dark</button>
+<button class="release" onclick="$('updates').showModal()">v5.1.0 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
@@ -27,7 +28,8 @@
 </aside>
 <div id="statusbar"><span id="runStatus"></span><span id="readTime"></span><span>Local processing</span></div>
   <dialog id="updates">
-    <h2>What’s new in Strata 5.0</h2>
+    <h2>What’s new in Strata 5.1</h2>
+    <p>Choose Workstation or Dark in the title bar. Map RMS ratios in dB and signed matching gain under 4D analysis. In Sections, set the maximum bulk lag and review the alignment peak. The requested gate stays intact when a shift trims its coverage.</p>
     <p>
       Open Wavelets to compare the baseline, monitor and filtered monitor estimates. Open 4D analysis to map residual delays, compare before and after matching, and review window overlap. Use the ribbon to open tools and the explorer to switch surveys. Collapse the explorer for a wider view. In Sections, inspect linked amplitudes, focus one survey or pick a horizon. Save the project to preserve picks and matching coefficients. Import paired depth-domain Vp CSVs for synthetic sections.</p><p>Use Set windows to define your intervals. Open 1D matching operator to
       preview and apply frequency-dependent amplitude and phase corrections.
@@ -104,7 +106,7 @@
           <label>Monitor<select id="stage"><option value="raw">Before FIR</option><option value="post">Matched</option></select></label>
           <label>Attribute<select id="attribute">
             <option value="relative">Interval Δt − reference (ms)</option><option value="delay">Residual delay (ms)</option><option value="nrms">NRMS (%)</option>
-            <option value="amp">RMS change (%)</option><option value="corr">Zero-lag similarity</option>
+            <option value="db">RMS ratio (dB)</option><option value="gain">Matching gain (M to B)</option><option value="amp">RMS change (%)</option><option value="corr">Zero-lag similarity</option>
             <option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
           </select></label>
           <label id="refLabel">Reference<select id="refWindow"></select></label>
@@ -162,12 +164,13 @@
       <p><b>Interval Δt − reference</b> subtracts the reference-window delay from the selected interval at each trace. Both estimates must pass screening. This can remove a common static shift. Phase, stretch and reflectivity changes can also affect this measure. No strain or velocity change is inferred. The section, waveform and XCOR curve show the selected interval.</p>
       <p><b>Residual delay</b> is positive for later monitor events. After the global shift and optional FIR, correlate B(t) with M(t + lag). Subtract each series mean and normalize by the two norms. Trim the lag radius from both ends for common support. Refine the largest signed correlation with a three-point parabola. Peak r is the sampled value.</p>
       <p>Delay is blank for fewer than eight interior samples, missing variance, peaks at a search boundary, unresolved curvature, another distinct peak within 0.02 or a peak below the selected threshold. The mask only affects delay. Cycle skipping, phase rotation and noise can bias this estimate. No local warp is applied.</p>
+      <p><b>RMS ratio (dB)</b> = 20 log₁₀(RMS(M) / RMS(B)). Both energies must be positive. <b>Matching gain</b> = Σ(B M) / Σ(M²), the signed least-squares multiplier that maps the displayed monitor to the baseline, without intercept. It is blank for zero monitor energy. Negative gain can indicate reversed polarity. These maps do not modify samples. Fixed color limits are ±12 dB and ±2 respectively.</p>
       <p><b>Similarity</b> uses the normalized dot product at zero lag without mean removal. NRMS = 200 RMS(M − B) / (RMS(M) + RMS(B)). RMS change = 100 (RMS(M) / RMS(B) − 1). Pooled metrics combine sample energies across complete traces. Percentiles use equal weights per valid trace.</p>
       <p><b>Display</b> uses a common amplitude scale in the section and a shared trace scale in the overlay. Cyan lines outline the gate. P2–P98 limits are symmetric about zero for signed maps. Fixed limits use twice the search range for differential delay, ±search range, 0–200% NRMS, ±100% RMS change, ±1 correlation or the baseline display peak for difference RMS. Only colors are clipped.</p>
-      <p><b>Validation</b> checks overlap including filter context on common traces. Disjoint support alone does not prove geological independence. Fit on stable overburden and inspect a separate target. Repeated events or a true reservoir change can be suppressed by an overfit filter.</p>
+      <p><b>Validation</b> reports pooled NRMS, the number of traces whose NRMS fell among finite before/after pairs and the median per-trace change in percentage points (after minus before). The support test checks overlap including filter context on common traces. Disjoint support alone does not prove geological independence. Fit on stable overburden and inspect a separate target. Repeated events or a true reservoir change can be suppressed by an overfit filter.</p>
       <button onclick="$('methods').close()">Close</button>
     </dialog>
-<div id="processing" class="panel"></div>
+<div id="processing" class="panel"><div id="bulkInfo" role="status"></div></div>
     <dialog id="windowDialog" class="setup">
       <div class="row bar">
         <h2>Analysis windows</h2>
@@ -326,7 +329,7 @@
           id="lineLabel"
         ></output
         ><span id="position" class="push dim"></span
-        ><button onclick="show('frequency')">Trace spectrum ↗</button>
+        ><button onclick="show('frequency')">Trace spectrum</button>
       </div>
       <div class="panel">
         <div class="bar row">
@@ -381,13 +384,14 @@
         </div>
         <div id="controls" class="row bar">
           <label
-            >Time gate (ms) &nbsp; <input type="number" id="start" /> –
-            <input type="number" id="end" /></label
+            >Time gate (ms) &nbsp; <input type="number" id="start" step="any" aria-label="Requested start time in ms" /> –
+            <input type="number" id="end" step="any" aria-label="Requested end time in ms" /></label
           ><button onclick="full()">Full range</button><span class="push"></span
           ><label
             >Shift (samples) &nbsp;
             <input id="shift" type="number" value="0" step="1" /></label
-          ><button onclick="align()">Auto-align</button
+          ><label>Max lag ± <input id="bulkLimit" type="number" min="1" max="50" step="1" value="10" aria-label="Max bulk lag in samples"> samples</label>
+          <button onclick="align()">Auto-align</button
           ><button onclick="resetQC()">Reset</button>
         </div>
         <div class="bar row" id="cursor">
@@ -513,7 +517,7 @@
     <p>
       Set a gate in milliseconds. Positive shifts delay the monitor. Auto-align
       maximizes signed normalized correlation over a common interior, searching
-      up to ±10 samples. A shift trims unavailable edges. Reset restores zero
+      up to the smaller of the selected maximum and a quarter of the requested gate. A tied, nonpositive, missing or boundary peak leaves the existing shift unchanged. Change the lag limit or enter a manual shift to review. Only overlapping samples contribute. Changing the shift preserves the requested bounds. Reset restores zero
       shift and full range.
     </p>
     <p>
@@ -529,9 +533,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=5.0.1"></script>
-  <script src="window-ui.js?v=5.0.1"></script>
-  <script src="workbench.js?v=5.0.1"></script>
-  <script src="interpret.js?v=5.0.1"></script><script src="desktop.js?v=5.0.1"></script><script src="science.js?v=5.0.1"></script><script src="lab.js?v=5.0.1"></script><script src="signature.js?v=5.0.1"></script><script src="studio.js?v=5.0.1"></script>
+  <script src="windowing.js?v=5.1.0"></script>
+  <script src="window-ui.js?v=5.1.0"></script>
+  <script src="workbench.js?v=5.1.0"></script>
+  <script src="interpret.js?v=5.1.0"></script><script src="desktop.js?v=5.1.0"></script><script src="science.js?v=5.1.0"></script><script src="lab.js?v=5.1.0"></script><script src="signature.js?v=5.1.0"></script><script src="studio.js?v=5.1.0"></script>
 </html>
 
