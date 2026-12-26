@@ -114,3 +114,27 @@ with sync_playwright() as p:
  t.click('nav [data-view=sections]');t.select_option('#direction',index=1)
  assert t.evaluate('indices.length===3&&indices[2]===5')
  assert not errors,errors
+
+ # The user can switch datasets, edit either generator and round-trip its recipe.
+ t.set_viewport_size(dict(width=1440,height=960))
+ t.click('#ribbon .ico-reservoir')
+ assert t.evaluate('activeModel.kind==="gas" && labState.i===1 && labState.attr==="residual"')
+ t.click('#gasTour button:last-of-type')
+ assert abs(t.evaluate('labState.values[k]')-10.67)<.3
+ t.click('#ribbon .ico-model')
+ t.fill('#model-drop','10')
+ with t.expect_download() as d:t.click('#saveModel')
+ params=open(d.value.path(),'rb').read()
+ assert json.loads(params)['drop']==10
+ t.fill('#model-drop','50');t.click('#generate')
+ assert t.is_visible('#modelError')
+ t.set_input_files('#modelFile',dict(name='params.json',mimeType='application/json',buffer=params))
+ t.wait_for_function("document.querySelector('#model-drop').value==='10'")
+ t.click('#generate')
+ assert t.evaluate('activeModel.drop===10')
+ t.click('#ribbon .ico-model')
+ t.select_option('#scenario','north');t.fill('#model-loss','75')
+ t.click('#generate')
+ assert t.evaluate('activeModel.loss===75 && n===3840')
+ assert not t.is_visible('#gasTour')
+ assert not errors,errors

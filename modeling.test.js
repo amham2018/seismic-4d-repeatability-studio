@@ -1,0 +1,31 @@
+const assert=require("node:assert/strict");
+const {preset,synthPair,gasPhysics,checkedModel,targetWeight}=require("./modeling");
+const {lagAnalysis}=require("./science");
+const p=preset("gas"),q=synthPair(p);
+assert.equal(q.keys.length,5376);
+assert.equal(new Set(q.keys).size,q.keys.length);
+assert(Math.abs(targetWeight(p,.5,.5)-1)<1e-12);
+assert(targetWeight(p,.95,.5)<.001);
+const center=q.keys.indexOf("3128/4148");
+const reference=gasPhysics(p,0),core=gasPhysics(p,1);
+assert(Math.abs(core.twt-reference.twt-10.666666667)<1e-6);
+assert(core.top<reference.top);
+function measure(start,end){
+  const rows=data=>data.slice((start-q.first)/2,(end-q.first)/2+1).map(row=>row[center]);
+  const a=rows(q.a),b=rows(q.b);
+  return {fit:lagAnalysis(a,b,12,2),rms:Math.sqrt(a.reduce((s,v,i)=>s+(b[i]-v)**2,0)/a.length)};
+}
+const over=measure(1440,1630),res=measure(1660,1848),under=measure(1880,2064);
+assert.equal(over.fit.flag,"ok");
+assert.equal(under.fit.flag,"ok");
+assert(Math.abs(over.fit.delay)<.2);
+assert(Math.abs(under.fit.delay-over.fit.delay-(core.twt-reference.twt))<.3);
+assert(res.rms>15*over.rms);
+const control=synthPair({...p,noise:0,drop:0,densityDrop:0});
+assert(control.a.every((row,j)=>row.every((v,i)=>v===control.b[j][i])));
+assert.throws(()=>checkedModel({...p,vp:0}));
+assert.throws(()=>checkedModel({...p,seed:1.5}));
+assert.throws(()=>checkedModel({kind:"other"}));
+const north=preset("north");
+assert.deepEqual(synthPair(north).b,synthPair(north).b);
+console.log("Synthetic pair checks passed");

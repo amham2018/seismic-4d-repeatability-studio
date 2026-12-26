@@ -6,6 +6,20 @@ Import two co-registered numeric CSV matrices with identical dimensions. Rows ru
 
 Pick a trace on any section. Display gain and palette only affect rendering. The difference is shifted monitor minus baseline. Positive shifts delay the monitor. The gate controls retain the requested range. Only overlapping samples enter the comparison. Auto-align maximizes signed normalized correlation over a common interior using integer shifts up to the selected limit (1–50 samples, default 10) or a quarter of the gate, whichever is smaller. A missing, tied, nonpositive or boundary peak leaves the shift unchanged. Check the reported search range, sampled peak and overlap before interpreting the result. A shift change invalidates any previously fitted filter. Refit on a stable calibration interval.
 
+## 5.3.0 · Synthetic modeling
+
+[Open the gas plume example](https://amham2018.github.io/seismic-4d-repeatability-studio/?demo=gas). Use North Sea or Gas plume on the ribbon to load a preset. Synthetic modeling edits the current recipe. The footprint shows prescribed relative strength, not an inverted property. Save JSON stores the editor values and Load JSON restores them. Generate pair replaces the current session. Use Projects to preserve existing work. Baseline CSV and Monitor CSV generate raw sample-major matrices from the editor values, excluding any later bulk shift or filter. Both use 2 ms sampling. Columns advance crossline first. Headerless CSV reimport uses trace order and cannot recover the grid, so keep the recipe or a local project as well.
+
+**North Sea** uses 80 crosslines × 48 inlines, 360 samples from 1200 ms. Ricker pulses follow curved reflectors with a fault offset. The elliptical depth-localized anomaly attenuates and delays the monitor. Noise is deterministic. The original default arrays are retained. Use zero noise, regional delay and variation to isolate the target.
+
+**Gas plume** uses 96 crosslines × 56 inlines, 352 samples from 1400 ms. The sand sits between shales of impedance 7200 in units of m/s times g/cm³. The baseline has Vp 3000 m/s and density 2.25 g/cm³. At full strength the monitor loses 16% of Vp and 5% of density. A laterally varying footprint tapers toward a sealing fault. Normal-incidence top reflectivity is (Zsand − Zshale)/(Zsand + Zshale), with opposite sign at the base. The 84 m layer has two-way times of 56 and 66.67 ms, so deeper arrivals shift by 10.67 ms at maximum change. A 32 Hz Ricker pulse and independent seeded noise complete the pair. The deeper arrivals are delayed by the full modeled change, with no acquisition static. This illustrative acoustic model omits multiples, transmission losses, attenuation and fluid-flow simulation. It does not predict saturation.
+
+- W1 (1440–1630 ms) measures residual noise in the stable overburden.
+- W2 (1660–1848 ms) maps RMS of monitor minus baseline across the reservoir. A large amplitude change can weaken correlation here.
+- W3 (1880–2064 ms) maps differential delay relative to W1 below the sand. Compare the center trace at IL 3128 / XL 4148 with the flanks.
+
+Choose zero Vp loss, density loss and noise for an identical-survey control. Noise percentages scale each preset’s own uniform noise amplitude. Delay and reflectivity readouts in the editor refer to full prescribed strength. The guided window buttons are available while the preset window definitions remain unchanged.
+
 ## 5.2.0 · Workspace themes
 
 Open **Themes** in the title bar to switch instantly. Marine Blue is the default for new browsers. Graphite and Deep Teal are dark single-hue alternatives. Silver provides a light neutral workspace. Workstation and Dark remain available and previously saved preferences are respected. The choice is local to this browser. Plot colors for scientific data, survey values and saved analyses are unchanged.

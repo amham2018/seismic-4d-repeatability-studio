@@ -79,52 +79,6 @@ function traceAt(e) {
     )
   ];
 }
-function synthetic() {
-  const nx = 80,
-    ny = 48,
-    nt = 360;
-  const a = Array.from({ length: nt }, () => new Float32Array(nx * ny)),
-    b = a.map(() => new Float32Array(nx * ny));
-  let seed = 31;
-  const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
-  keys = [];
-  for (let i = 0; i < nx * ny; i++) {
-    const x = (i % nx) / nx,
-      y = Math.floor(i / nx) / ny;
-    keys.push(1200 + Math.floor(i / nx) + "/" + (2500 + (i % nx)));
-    const fault = x > 0.56 + 0.11 * Math.sin(5 * y) ? 9 : 0;
-    const plume = Math.exp(
-      -((x - 0.42) ** 2 / 0.032 + (y - 0.55) ** 2 / 0.053),
-    );
-    const lag = 1 + 0.24 * Math.sin(9 * x + 2 * y) + 0.12 * Math.cos(12 * y);
-    for (let j = 0; j < nt; j++) {
-      a[j][i] = noise() * 0.046;
-      b[j][i] = noise() * 0.055;
-    }
-    for (let z = -3; z < 36; z++) {
-      const center =
-        11 * z +
-        3 * Math.sin(8 * z) +
-        12 * Math.sin(6 * x + 2 * y + 0.08 * z) +
-        5 * Math.cos(10 * y + 3 * x) +
-        fault;
-      const amp = 0.52 * Math.sin(43 * z + 0.3) + 0.36 * Math.cos(z * 2.8);
-      const target = Math.exp(-(((z - 18) / 3) ** 2)) * plume;
-      for (
-        let j = Math.max(0, Math.floor(center) - 14);
-        j <= Math.min(nt - 1, center + 17);
-        j++
-      ) {
-        const u = ((j - center) / 3.7) ** 2,
-          v = ((j - center - lag - target * 1.8) / 3.7) ** 2;
-        a[j][i] += amp * (1 - 2 * u) * Math.exp(-u);
-        b[j][i] += amp * (1 - 0.55 * target) * (1 - 2 * v) * Math.exp(-v);
-      }
-    }
-  }
-  sourceInfo = "Synthetic · regular IL/XL grid · nominal monitor delay 2 ms";
-  loadPair(a, b, 2, 1200, "North Sea model", true);
-}
 const ramps = [
   ["#102448", "#165e89", "#21b6ae", "#f2dc75", "#ee624b"],
   ["#2655ae", "#82b9ed", "#f4f5f6", "#f38473", "#b52239"],
@@ -418,7 +372,7 @@ async function listLocal() {
           return;
         keys = p.keys;
         sourceInfo = p.sourceInfo;
-        loadPair(p.A, p.B, p.dt, p.t0, p.name);
+        loadPair(p.A, p.B, p.dt, p.t0, p.name, p.model || null);
         $("source").textContent = p.source;
         for (const field of fields) $(field).value = p.values[field] ?? $(field).defaultValue;
         threshold = +$("limit").value;
@@ -465,7 +419,7 @@ async function saveLocal() {
   $("storeProject").disabled = true;
   try {
     await localData("add", {
-      title,version:releaseVersion,
+      title,version:releaseVersion,model:activeModel,
       A,
       B,
       keys,

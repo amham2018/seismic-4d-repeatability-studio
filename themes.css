@@ -101,3 +101,23 @@ html[data-theme=silver]{
 [data-mono] #ribbon button{padding-inline:5px}
 }
 }
+@media screen{
+#gasTour,.modelTools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 10px;background:var(--raised);color:var(--ink)}
+#gasTour{border-top:1px solid var(--edge)}
+#gasTour button[aria-pressed=true]{color:var(--on-active,#102232);background:var(--active,#b9dcff);border-color:transparent}
+#gasNote{margin-left:auto;color:var(--soft);font-size:11px}
+#modelDialog{width:870px;max-width:96vw;max-height:94dvh;overflow:auto;padding:15px}
+#modelDialog .modelTools{margin:10px 0}
+#modelLayout{display:grid;align-items:start;grid-template-columns:minmax(310px,1fr) minmax(0,1.3fr);gap:18px}
+#modelInputs label{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 0}
+#modelFile[hidden]{display:none}
+#modelDialog #modelInputs input{margin:0;width:110px;padding:4px 6px}
+#modelInputs input:invalid{outline:1px solid #e9834b}
+#footprint{display:block;width:100%;height:auto;margin:7px 0}
+#modelRead{font-variant-numeric:tabular-nums;font-weight:600;padding:6px 0}
+#modelMethod{font-size:12px;margin:4px 0}
+#modelError:not(:empty){padding:8px;border-left:3px solid #ed9032}
+#modelDialog .row{flex-wrap:wrap}
+#modelDialog small{display:block;line-height:1.45}
+@media(max-width:720px){#modelLayout{grid-template-columns:1fr}#modelInputs input{max-width:36%}#gasNote{margin-left:0}}
+}

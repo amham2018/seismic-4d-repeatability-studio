@@ -27,10 +27,9 @@ let A, B, n, m, dt, t0, peak, k, l, h, s, stats, total;
 const time = (j) => t0 + j * dt,
   clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   fmt = (x) => +x.toFixed(5);
-function demo() {
-  synthetic();
-}
-function loadPair(a, b, d, t, name, demo = false) {
+let activeModel=null;
+function loadPair(a, b, d, t, name, model = null) {
+  activeModel=model;
   alignment=null;
   $("bulkLimit").value=10;
   zoomed = false;
@@ -56,7 +55,7 @@ function loadPair(a, b, d, t, name, demo = false) {
     " samples   ·   " +
     dt +
     " ms interval";
-  $("source").textContent = demo ? "Synthetic demo" : "Local CSV";
+  $("source").textContent = model ? "Synthetic demo" : "Local CSV";
   $("trace").value = Math.ceil(n / 2);
   $("trace").max = n;
   $("shift").value = 0;
@@ -69,6 +68,7 @@ function loadPair(a, b, d, t, name, demo = false) {
   $("sigSpan").value=128;
   resetLab();
   resetWindows();
+  if(model?.kind==="gas")configureGas();
   projectName = name;
   if (grid.volume)
     $("trace").value =
@@ -568,6 +568,7 @@ function save() {
 function jsonReport() {
   const report = {
     version: releaseVersion,
+    model:activeModel,
     requestedGateMs:[time(gateStart),time(gateEnd)],
     bulkLimitSamples:+$("bulkLimit").value,
     alignment,
@@ -667,5 +668,5 @@ setupDesktop();
 initLab();
 initInterpretation();
 initialize();
-demo();
+runDemo(preset(new URLSearchParams(location.search).get("demo")==="gas"?"gas":"north"));
 

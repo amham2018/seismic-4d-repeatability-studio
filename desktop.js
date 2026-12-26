@@ -4,6 +4,8 @@ const glyphs = {
  folder:'M2 19V5H10L12 8H22V19Z M2 11H22',
  import:'M4 14V20H20V14 M12 3V15 M7 10L12 15 17 10',
  export:'M4 14V20H20V14 M12 15V3 M7 8L12 3 17 8',
+ reservoir:'M2 6Q7 2 12 6T22 6M2 12Q7 8 12 12T22 12M2 18Q7 14 12 18T22 18',
+ model:'M2 6H8L11 2L14 10L17 6H22M3 15H21M3 20H21M9 13V17M16 18V22',
  demo:'M4 8A9 9 0 1 1 4 16 M4 3V9H10',
  maps:'M3 5L9 3 15 5 21 3V19L15 21 9 19 3 21Z M9 3V19 M15 5V21',
  section:'M2 4H22V20H2Z M3 13H6L8 8 11 17 14 6 17 13H21',
@@ -98,7 +100,7 @@ function setupDesktop(){
     if(innerWidth<900 && e.target.closest("button")) $("dock").click();
   });
   const groups=[
-    ["Project",["Projects","folder",projects],["Import","import",()=>$("modal").showModal()],["Reset demo","demo",demo]],
+    ["Project",["Projects","folder",projects],["Import","import",()=>$("modal").showModal()],["North Sea","demo",()=>runDemo(preset("north"))],["Gas plume","reservoir",()=>runDemo(preset("gas"))],["Synthetic modeling","model",openModel]],
     ["Interpretation",["4D analysis","cube",()=>show("lab")],["Window maps","maps",()=>show("windows")],["Sections","section",()=>openPanel(0)],["Pick horizon","pick",()=>{openPanel(0);togglePick(true)}]],
     ["Processing",["Wavelets","fft",()=>show("signatures")],["Set windows","gate",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("windowDialog")},"editWindows"],["1D matching operator","filter",()=>{if(view!=="lab"&&view!=="signatures")show("windows");openSetup("operatorDialog")},"editOperator"],["Spectra","fft",()=>show("frequency")]],
     ["Quality control",["Trace QC","qc",()=>show("quality")],["Report","report",()=>show("report")],["Export CSV","export",()=>exportActive()]]
