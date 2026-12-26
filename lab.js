@@ -1,7 +1,7 @@
 // A scan is reused for navigation and display changes. Recompute only when
 // surveys, window, lag range or applied operator change.
 let scanCache=null, labState=null;
-const unitLabels={delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
+const unitLabels={relative:"ΔΔt · ms",delay:"Delay · ms",amp:"RMS change · %",corr:"Similarity",nrms:"NRMS · %",peak:"Peak XCOR",residual:"Difference RMS"};
 const shortNum=x=>Number.isFinite(x)?String(+x.toPrecision(4)):"—";
 const spot=i=>grid.volume?"IL "+grid.pairs[i][0]+"   XL "+grid.pairs[i][1]:"Trace "+(i+1);
 const gateName=(w,i)=>"W"+(i+1)+"  ·  "+(w.relative?"Bed ":"")+fmt(w.start)+" – "+fmt(w.end)+" ms";
@@ -13,6 +13,8 @@ function screening(row,cut){
 function resetLab(){
   scanCache=labState=box=null;
   $("stage").value="raw";
+  $("attribute").value="relative";
+  $("refWindow").replaceChildren();
   $("labWindow").replaceChildren();
 }
 function syncLab(){
@@ -27,22 +29,53 @@ function syncLab(){
     $("stage").value=fitted?"post":"raw";
   }
   const i=+$("labWindow").value,selected=results[i],post=$("stage").value==="post";
+  const ref=$("refWindow");
+  const multi=results.length>1;
+  $("attribute").options[0].disabled=!multi;
+  if(!multi&&$("attribute").value==="relative")$("attribute").value="delay";
+  if(!same){
+    const prev=ref.value;
+    ref.replaceChildren(...results.map((row,j)=>new Option("W"+(j+1),j)));
+    if(prev&&results[+prev])ref.value=prev;
+  }
+  for(const option of ref.options)option.disabled=+option.value===i;
+  if(multi&&+ref.value===i)ref.value=i?"0":"1";
+  $("refLabel").hidden=$("attribute").value!=="relative";
   const radius=+$("lagRadius").value,cut=+$("minPeak").value,attr=$("attribute").value;
   if(scanCache?.selected!==selected||scanCache.radius!==radius||scanCache.post!==post){
     scanCache={selected,radius,post,rows:scanSurvey(A,B,selected,s,dt,radius,post)};
   }
   const {rows}=scanCache;
-  const values=rows.map(row=>attr==="delay"&&screening(row,cut)!=="ok"?null:row?.[attr]);
+  let reference=null;
+  const refIndex=attr==="relative"?+ref.value:null;
+  if(refIndex!==null){
+    if(scanCache.refIndex!==refIndex){
+      scanCache.reference=scanSurvey(A,B,results[refIndex],s,dt,radius,post);
+      scanCache.refIndex=refIndex;
+    }
+    reference=scanCache.reference;
+  }
+  function qc(j){
+    const reason=screening(rows[j],cut);
+    if(!reference||reason!=="ok")return reason;
+    const other=screening(reference[j],cut);
+    return other==="ok"?"ok":"ref "+other;
+  }
+  const values=rows.map((row,j)=>{
+    if(attr==="relative")return qc(j)==="ok"?row.delay-reference[j].delay:null;
+    if(attr==="delay"&&qc(j)!=="ok")return null;
+    return row?.[attr];
+  });
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
-  const signed=["delay","amp","corr","peak"].includes(attr);
+  const signed=["relative","delay","amp","corr","peak"].includes(attr);
   const limits=$("clipMap").value;
   let lo=quantile(sorted,limits==="all"?0:.02)??0,hi=quantile(sorted,limits==="all"?1:.98)??1;
   if(limits==="fixed"){
-    lo=0;hi=({delay:radius*dt,amp:100,corr:1,peak:1,residual:peak,nrms:200})[attr];
+    lo=0;hi=({relative:2*radius*dt,delay:radius*dt,amp:100,corr:1,peak:1,residual:peak,nrms:200})[attr];
   }
   if(signed){hi=Math.max(Math.abs(lo),Math.abs(hi))||1;lo=-hi}
   else if(lo===hi){lo=0;hi=hi||1}
-  return {result:winResult,i,selected,post,radius,cut,attr,rows,values,sorted,signed,lo,hi,
+  return {reference,refIndex,qc,result:winResult,i,selected,post,radius,cut,attr,rows,values,sorted,signed,lo,hi,
     coef:post?selected.operator?.coefficients:null};
 }
 function renderLab(r,c){
@@ -57,12 +90,12 @@ function renderLab(r,c){
   const sorted=box?values.filter((z,j)=>inBox(j)&&Number.isFinite(z)).sort((a,b)=>a-b):state.sorted;
   const areaN=box?rows.filter((_,j)=>inBox(j)).length:n;
   const {il,xl,lines,volume}=grid;
-  const coverage=rows.filter(Boolean).length,ok=rows.filter(row=>screening(row,cut)==="ok").length;
+  const coverage=rows.filter(Boolean).length,ok=rows.filter((row,j)=>state.qc(j)==="ok").length;
   const sample=rows[k];
   const flag=screening(sample,cut);
   const picked=selected.ranges[k];
-  $("surveyLine").innerHTML="<strong>"+(post?"FIR MATCHED":"BEFORE FIR")+"</strong><span>Bulk shift "+fmt(s*dt)+" ms</span><span>Search ±"+fmt(radius*dt)+" ms</span><span>Coverage "+coverage+" / "+n+"</span><span>"+ok+" delays accepted</span><span>+Δt = later monitor</span>";
-  $("mapName").textContent=(volume?"XL →   IL ↓    ":"Trace →    ")+unitLabels[attr];
+  $("surveyLine").innerHTML="<strong>"+(post?"FIR MATCHED":"BEFORE FIR")+"</strong><span>Bulk shift "+fmt(s*dt)+" ms</span><span>Search ±"+fmt(radius*dt)+" ms</span><span>Coverage "+coverage+" / "+n+"</span><span>"+ok+(state.reference?" delay pairs":" delays")+" accepted</span><span>+Δt = later monitor</span>";
+  $("mapName").textContent=(volume?"XL →   IL ↓    ":"Trace →    ")+(state.reference?"Δt W"+(i+1)+" − W"+(state.refIndex+1)+" · ms":unitLabels[attr]);
   $("statRange").textContent=(box?"ROI median ":"Median ")+shortNum(quantile(sorted,.5));
   raster($("changeMap"),il.length,xl.length,(y,x)=>{
     const z=values[lines[y][x]];
@@ -72,7 +105,7 @@ function renderLab(r,c){
   legend[0].textContent=shortNum(lo);
   legend[1].style.background="linear-gradient(90deg,"+ramps[+signed].join(",")+")";
   legend[2].textContent=shortNum(hi);
-  const read=index=>spot(index)+"  ·  "+unitLabels[attr]+"  "+shortNum(values[index])+"  ·  Δt QC  "+screening(rows[index],cut);
+  const read=index=>spot(index)+"  ·  "+unitLabels[attr]+"  "+shortNum(values[index])+"  ·  Δt QC  "+state.qc(index);
   $("mapProbe").textContent=read(k);
   $("changeMap").onpointermove=e=>{
     const el=e.currentTarget,x=Math.floor((e.offsetX-55)*xl.length/(el.clientWidth-78)),y=Math.floor((e.offsetY-12)*il.length/(el.clientHeight-52));
@@ -83,7 +116,7 @@ function renderLab(r,c){
   $("traceName").textContent=spot(k);
   $("pickStatus").textContent=flag==="ok"?"Δt "+shortNum(sample.delay)+" ms":flag;
   $("monLabel").textContent=post?"Matched monitor":"Monitor";
-  $("peakRead").textContent="Peak r  "+shortNum(sample?.peak);
+  $("peakRead").textContent=(state.reference?"Ref Δt "+(screening(state.reference[k],cut)==="ok"?shortNum(state.reference[k].delay)+" ms":"—")+"   ·   ":"")+"Peak r "+shortNum(sample?.peak);
   $("probeSample").textContent=picked?"NRMS "+shortNum(sample.nrms)+"%   ·   RMS change "+shortNum(sample.amp)+"%   ·   r "+shortNum(sample.corr):"No complete window";
   drawPair(state,picked);
   drawFence(state);
@@ -94,10 +127,10 @@ function renderLab(r,c){
   const rejected={};
   for(const [idx,row] of rows.entries()){
     if(!inBox(idx))continue;
-    const name=screening(row,cut);
+    const name=state.qc(idx);
     if(name!=="ok")rejected[name]=(rejected[name]||0)+1;
   }
-  $("screenRead").textContent=attr==="delay"?"Delay QC · "+(Object.entries(rejected).map(([k,v])=>k+" "+v).join(" · ")||"All traces accepted"):"Full distribution · color clipping affects map only";
+  $("screenRead").textContent=(attr==="delay"||state.reference)?"Delay QC · "+(Object.entries(rejected).map(([k,v])=>k+" "+v).join(" · ")||"All traces accepted"):"Full distribution · color clipping affects map only";
   renderAudit(i);
 }
 function drawSeries(el,sets,low,high,step,origin,limit,marker){
@@ -270,27 +303,28 @@ function scienceRecord(){
 }
 function saveRecord(){
   const {i,post,attr,lo,hi,cut,radius,rows,sorted}=labState;
-  const record={version:"4.2.0",created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
-    samples:m,traces:n,geometry:grid.volume?"ordinal IL/XL":"trace order",...scienceRecord(),displayWindow:i+1,
+  const record={version:"4.2.1",created:new Date().toISOString(),project:projectName,sourceInfo,intervalMs:dt,firstMs:t0,
+    samples:m,traces:n,geometry:grid.volume?"ordinal IL/XL":"trace order",...scienceRecord(),displayWindow:i+1,referenceWindow:labState.reference?labState.refIndex+1:null,
     stage:post?"filtered":"before FIR",attribute:attr,mapLimits:[lo,hi],valid:sorted.length,
     xcor:{positive:"monitor later",radiusSamples:radius,minPeak:cut,minimumInterior:8,ambiguityTolerance:.02,
       method:"common support, local means removed, normalized signed maximum, parabolic refinement"},
-    delayQC:rows.reduce((acc,row)=>{const key=screening(row,cut);acc[key]=(acc[key]||0)+1;return acc},{}),
+    delayQC:rows.reduce((acc,row,j)=>{const key=labState.qc(j);acc[key]=(acc[key]||0)+1;return acc},{}),
     regionBounds:box,regionQuantiles:[5,25,50,75,95].map(p=>[p,quantile(labState.values.filter((z,j)=>inBox(j)&&Number.isFinite(z)).sort((a,b)=>a-b),p/100)]),selectedTrace:k+1,notes:$("notes").value};
   download("4D-run-W"+(i+1)+".json",JSON.stringify(record,null,2),"application/json");
 }
 function saveLab(){
   const {i,selected,rows,post,cut,radius}=labState;
-  const out=["Window,Trace,Inline,Crossline,Start_ms,End_ms,Stage,Bulk_shift_ms,Lag_limit_ms,Min_peak,Inside_ROI,Delay_ms,Delay_QC,Peak_r,NRMS_pct,Similarity,RMS_change_pct,Difference_RMS"];
+  const out=["Window,Trace,Inline,Crossline,Start_ms,End_ms,Stage,Bulk_shift_ms,Lag_limit_ms,Min_peak,Inside_ROI,Delay_ms,Delay_QC,Peak_r,NRMS_pct,Similarity,RMS_change_pct,Difference_RMS,Reference_window,Reference_delay_ms,Reference_QC,Differential_delay_ms"];
   rows.forEach((row,j)=>{
     const g=selected.ranges[j],flag=screening(row,cut);
-    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),...(g?g.map(time):["",""]),post?"Matched":"Before FIR",s*dt,radius*dt,cut,box?Number(inBox(j)):"",flag==="ok"?row.delay:null,flag,row?.peak,row?.nrms,row?.corr,row?.amp,row?.residual]
+    const ref=labState.reference?.[j],refFlag=screening(ref,cut);
+    out.push([i+1,j+1,...(keys[j]?keys[j].split("/"):["",""]),...(g?g.map(time):["",""]),post?"Matched":"Before FIR",s*dt,radius*dt,cut,box?Number(inBox(j)):"",flag==="ok"?row.delay:null,flag,row?.peak,row?.nrms,row?.corr,row?.amp,row?.residual,labState.reference?labState.refIndex+1:null,refFlag==="ok"?ref.delay:null,labState.reference?refFlag:null,labState.reference?labState.values[j]:null]
       .map(z=>typeof z==="number"&&!Number.isFinite(z)?"":z).join(","));
   });
   download("4D-attributes-W"+(i+1)+".csv",out.join("\r\n"),"text/csv");
 }
 function initLab(){
-  for(const id of ["attribute","stage","lagRadius","minPeak","labWindow","clipMap","fenceMode"])$(id).onchange=draw;
+  for(const id of ["attribute","refWindow","stage","lagRadius","minPeak","labWindow","clipMap","fenceMode"])$(id).onchange=draw;
   $("fenceAxis").onchange=()=>{
     axis=$("direction").selectedIndex=$("fenceAxis").selectedIndex;
     draw();
@@ -345,7 +379,7 @@ function areaTools(){
 }
 const labFields=["lagRadius","minPeak","attribute","clipMap","fenceMode","fenceGain"];
 function saveAnalysis(){
-  return {op:winResult?.results[0].operator??null,box,window:$("labWindow").selectedIndex,
+  return {reference:$("refWindow").value,op:winResult?.results[0].operator??null,box,window:$("labWindow").selectedIndex,
     stage:$("stage").value,marks:[...marks],fields:Object.fromEntries(labFields.map(id=>[id,$(id).value]))};
 }
 function restoreAnalysis(saved){
@@ -359,5 +393,6 @@ function restoreAnalysis(saved){
   if(!winResult)return;
   labState=syncLab();
   $("labWindow").selectedIndex=clamp(saved.window,0,winResult.results.length-1);
+  if(saved.reference)$("refWindow").value=saved.reference;
   $("stage").value=saved.op?saved.stage:"raw";
 }

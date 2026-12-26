@@ -1,5 +1,6 @@
 @media screen{
 body:has(#lab:not([hidden])) :is(#processing,#cards,#summary){display:none}
+#lab [hidden]{display:none!important}
 #lab{font:12px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 .bench,.bench label,.vhead,.signals,#legend,#surveyLine,#quantiles {display:flex;align-items:center;gap:8px}
 .bench{flex-wrap:wrap;padding:7px 10px;background:#f7f9fc;border:1px solid #b4c4d1}
@@ -18,18 +19,18 @@ body:has(#lab:not([hidden])) :is(#processing,#cards,#summary){display:none}
 #lab .viewport :is(button,select){color:#edf5fc;background:#223f58;border:1px solid #456179;padding:2px 6px}
 #lab .viewport button:hover{background:#256790}
 .vfoot{font:11px/1.4 ui-monospace,monospace;color:#b7cadd;min-height:24px;padding:5px 10px;margin-top:auto;background:#102336;overflow-wrap:anywhere}
-#changeMap{height:clamp(240px,calc(45vh - 110px),540px);cursor:crosshair}
+#changeMap{height:clamp(240px,calc(43vh - 128px),540px);cursor:crosshair}
 #legend{font:11px monospace;padding:0 15px 8px 25px}
 #legend div{height:8px;flex:1}
 .signals{padding:6px 10px;color:#7ae6d4;font-size:11px}
 .signals span:nth-child(2){color:#ffbb6c}
 .signals span:nth-child(3){color:#bca4ff}
 #lab canvas{min-width:0;display:block;width:100%;touch-action:pan-y}
-#wavePair{height:clamp(105px,calc(24vh - 78px),275px);cursor:crosshair}
-#lagCurve{height:clamp(87px,calc(21vh - 70px),220px)}
-#fencePlot{height:clamp(175px,calc(32vh - 55px),450px);cursor:crosshair}
+#wavePair{height:clamp(105px,calc(23vh - 86px),275px);cursor:crosshair}
+#lagCurve{height:clamp(87px,calc(20vh - 81px),220px)}
+#fencePlot{height:clamp(175px,calc(30vh - 68px),450px);cursor:crosshair}
 #fenceGain{width:68px;accent-color:#60cde0}
-#histPlot{height:clamp(113px,calc(32vh - 117px),388px)}
+#histPlot{height:clamp(113px,calc(30vh - 130px),388px)}
 #quantiles{justify-content:space-around;padding:9px 4px;font:11px monospace;color:#9fbad1}
 #quantiles b{display:block;color:#e2f0f8;margin-top:4px;font-size:13px}
 #audit{background:white;border:1px solid #bdcbd7;padding:9px 12px}

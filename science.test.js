@@ -25,3 +25,26 @@ const post=scanSurvey(a,b,result,0,2,4,true)[0];
 assert.equal(post.residual,0);assert.equal(post.nrms,0);assert(Math.abs(post.delay)<.01);
 assert(Math.abs(scanSurvey(a,b,result,0,2,4,false)[0].delay-4)<.01);
 console.log("Delay, ambiguity, overlap, FIR and change metrics passed");
+
+// Exercise the actual interval selector logic with two identical events,
+// both delayed by 1 sample, then a second event delayed by 3 samples.
+const vm=require("node:vm"),fs=require("node:fs");
+const script=fs.readFileSync("lab.js","utf8");
+function combo(value=""){
+  return {options:[],value,selectedIndex:-1,replaceChildren(...opts){
+    this.options=opts;this.value=opts[0]?.value??"";this.selectedIndex=opts.length?0:-1;
+  }};
+}
+const controls={labWindow:combo(),refWindow:combo(),stage:{options:[{},{}]},attribute:{value:"relative",options:[{}]},refLabel:{},
+  minPeak:combo("0.7"),lagRadius:combo("5"),clipMap:combo("robust")};
+const fake={controls,scanSurvey,quantile,grid:{},fmt:x=>x,dt:2,s:0,
+  $:id=>controls[id],Option:class {constructor(t,i){this.value=String(i)}},
+  A:a.concat(a),B:series(1).concat(series(3)).map(v=>[v]),
+  winResult:{results:[0,112].map(j=>({...result,operator:null,ranges:[[j+10,j+99]]})),
+    config:{windows:[{start:20,end:198},{start:244,end:422}]}}};
+vm.runInNewContext(script+';labState=syncLab();controls.labWindow.value="1";status=syncLab()',fake);
+assert(Math.abs(fake.status.values[0]-4)<.01);
+controls.labWindow.value="0";
+vm.runInNewContext('status=syncLab()',fake);
+assert(Math.abs(fake.status.values[0]+4)<.01);
+console.log("Reference subtraction and interval swap passed");

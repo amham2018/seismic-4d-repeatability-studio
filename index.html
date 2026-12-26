@@ -4,16 +4,16 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Strata · 4D Repeatability Studio v4.2.0</title>
-  <link rel="stylesheet" href="studio.css?v=4.2.0" />
-  <link rel="stylesheet" href="desktop.css?v=4.2.0" />
-<link rel="stylesheet" href="lab.css?v=4.2.0" />
+  <title>Strata · 4D Repeatability Studio v4.2.1</title>
+  <link rel="stylesheet" href="studio.css?v=4.2.1" />
+  <link rel="stylesheet" href="desktop.css?v=4.2.1" />
+<link rel="stylesheet" href="lab.css?v=4.2.1" />
 <header>
 <button id="dock" aria-label="Toggle project explorer" aria-expanded="true" title="Project explorer"></button>
 <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke-width="3"><path stroke="#fff" d="M2 11 16 4 30 11 16 18Z"/><path stroke="#90d8ff" d="M2 17 16 24 30 17"/><path stroke="#ffc24c" d="M2 23 16 30 30 23"/></svg>
 <strong>Strata</strong><span class="wide">4D Repeatability Studio</span>
 <span id="docTitle"></span>
-<button class="release" onclick="$('updates').showModal()">v4.2.0 · What’s new</button>
+<button class="release" onclick="$('updates').showModal()">v4.2.1 · What’s new</button>
 <button onclick="$('guide').showModal()">Help</button>
 </header>
 <div id="ribbon" role="toolbar" aria-label="Seismic tools"></div>
@@ -84,10 +84,11 @@
           <label>Interval<select id="labWindow"></select></label>
           <label>Monitor<select id="stage"><option value="raw">Before FIR</option><option value="post">Matched</option></select></label>
           <label>Attribute<select id="attribute">
-            <option value="delay">Residual delay (ms)</option><option value="nrms">NRMS (%)</option>
+            <option value="relative">Interval Δt − reference (ms)</option><option value="delay">Residual delay (ms)</option><option value="nrms">NRMS (%)</option>
             <option value="amp">RMS change (%)</option><option value="corr">Zero-lag similarity</option>
             <option value="peak">Peak XCOR</option><option value="residual">RMS of difference</option>
           </select></label>
+          <label id="refLabel">Reference<select id="refWindow"></select></label>
           <label>Lag (± samples)<select id="lagRadius"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select></label>
           <label>Min. peak r<select id="minPeak"><option>0</option><option>0.5</option><option selected>0.7</option><option>0.8</option><option>0.9</option><option>0.95</option></select></label>
           <button onclick="$('methods').showModal()">Methods</button>
@@ -139,10 +140,11 @@
     <dialog id="methods" class="setup">
       <h2>4D analysis methods</h2>
       <p>Click a map bin to inspect its trace. Drag across bins to compare a region of interest (ROI). The distribution, percentiles and median follow the ROI. Map limits, fitted operator and pooled validation remain survey-wide.</p><p>Use co-registered surveys with consistent polarity and amplitude units. The map uses ordered inline and crossline bins, without physical distance scaling. Ungridded input is displayed in trace order.</p>
+      <p><b>Interval Δt − reference</b> subtracts the reference-window delay from the selected interval at each trace. Both estimates must pass screening. This can remove a common static shift. Phase, stretch and reflectivity changes can also affect this measure. No strain or velocity change is inferred. The section, waveform and XCOR curve show the selected interval.</p>
       <p><b>Residual delay</b> is positive for later monitor events. After the global shift and optional FIR, correlate B(t) with M(t + lag). Subtract each series mean and normalize by the two norms. Trim the lag radius from both ends for common support. Refine the largest signed correlation with a three-point parabola. Peak r is the sampled value.</p>
       <p>Delay is blank for fewer than eight interior samples, missing variance, peaks at a search boundary, unresolved curvature, another distinct peak within 0.02 or a peak below the selected threshold. The mask only affects delay. Cycle skipping, phase rotation and noise can bias this estimate. No local warp is applied.</p>
       <p><b>Similarity</b> uses the normalized dot product at zero lag without mean removal. NRMS = 200 RMS(M − B) / (RMS(M) + RMS(B)). RMS change = 100 (RMS(M) / RMS(B) − 1). Pooled metrics combine sample energies across complete traces. Percentiles use equal weights per valid trace.</p>
-      <p><b>Display</b> uses a common amplitude scale in the section and a shared trace scale in the overlay. Cyan lines outline the gate. P2–P98 limits are symmetric about zero for signed maps. Fixed limits use ±search range, 0–200% NRMS, ±100% RMS change, ±1 correlation or the baseline display peak for difference RMS. Only colors are clipped.</p>
+      <p><b>Display</b> uses a common amplitude scale in the section and a shared trace scale in the overlay. Cyan lines outline the gate. P2–P98 limits are symmetric about zero for signed maps. Fixed limits use twice the search range for differential delay, ±search range, 0–200% NRMS, ±100% RMS change, ±1 correlation or the baseline display peak for difference RMS. Only colors are clipped.</p>
       <p><b>Validation</b> checks overlap including filter context on common traces. Disjoint support alone does not prove geological independence. Fit on stable overburden and inspect a separate target. Repeated events or a true reservoir change can be suppressed by an overfit filter.</p>
       <button onclick="$('methods').close()">Close</button>
     </dialog>
@@ -510,9 +512,9 @@
     </p>
     <button onclick="$('guide').close()">Close</button>
   </dialog>
-  <script src="windowing.js?v=4.2.0"></script>
-  <script src="window-ui.js?v=4.2.0"></script>
-  <script src="workbench.js?v=4.2.0"></script>
-  <script src="interpret.js?v=4.2.0"></script><script src="desktop.js?v=4.2.0"></script><script src="science.js?v=4.2.0"></script><script src="lab.js?v=4.2.0"></script><script src="studio.js?v=4.2.0"></script>
+  <script src="windowing.js?v=4.2.1"></script>
+  <script src="window-ui.js?v=4.2.1"></script>
+  <script src="workbench.js?v=4.2.1"></script>
+  <script src="interpret.js?v=4.2.1"></script><script src="desktop.js?v=4.2.1"></script><script src="science.js?v=4.2.1"></script><script src="lab.js?v=4.2.1"></script><script src="studio.js?v=4.2.1"></script>
 </html>
 

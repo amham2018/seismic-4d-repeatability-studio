@@ -95,7 +95,7 @@ function resetWindows() {
     { relative: false, start: time(pad), end: time(m - 1 - pad) },
   ];
   if (m >= 24) {
-    windows[0].end = time(mid - 1);
+    windows[0].end = time(mid - 1 - (m >= 128 ? Math.min(20, Math.floor(m / 10)) : 0));
     windows.push({ relative: false, start: time(mid), end: time(m - 1 - pad) });
   }
   restoreWindows({

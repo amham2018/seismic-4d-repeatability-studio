@@ -69,3 +69,7 @@ Map clipping changes color limits only. Signed limits are symmetric about zero. 
 Fit in a stable interval. Validation flags sample overlap including both FIR margins on common traces. Disjoint support does not certify geologic independence. Window edits and bulk shift changes clear the FIR. Project saves retain the current coefficients, horizon picks and display settings without training again. Older projects without coefficients reopen unfiltered. A matching filter can attenuate real reservoir change. Check an interval outside the training support before interpreting the difference.
 
 Run node science.test.js, node matching.test.js and node reader.test.js. Synthetic time shift tests use a deterministic band-limited pulse and verify sub-sample delay recovery under gain and DC offset. No field-data performance is implied.
+
+### Differential delay
+
+With two or more windows the default display is interval delay minus reference delay in milliseconds. Select a different reference to test its influence. Both traces must pass the delay screening in their respective windows. The lag plot and waveform overlay show the selected interval. A spatially common time shift can cancel in this subtraction. A localized anomaly alone is insufficient evidence of reservoir compaction or velocity change. The demonstration defaults to W2 minus W1 and leaves a guard interval between them.
